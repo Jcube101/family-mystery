@@ -11,9 +11,9 @@
 
 ## 1. One working call 🚧
 
-- Code written, and tested with stand-ins for Twilio and Sarvam.
+- First real call made on 2026-12-25, in English. The remaining checks are below.
 - **Done when,** on a real phone call:
-  - [ ] you speak, a Sarvam voice answers, and both sides are clear
+  - [x] you speak, a Sarvam voice answers, and both sides are clear
   - [ ] the delay is measured over ten turns, with the typical and worst times written down
   - [ ] talking over the voice stops it, and it answers what you said
   - [ ] Tamil is understood and answered in Tamil
@@ -46,4 +46,5 @@
 
 ## Changelog
 
+- **2026-12-25:** First real call: a short chat in English, with the app ringing the phone.
 - **2026-12-25:** First version of the call. Added the standard docs. Moved the app to port 8026.

@@ -8,8 +8,9 @@ Built for the Sarvam Year-End Hackathon, in the Call Family More track.
 
 ## Where it is now
 
-**Working on:** the first call. You ring a number, an AI host answers in a Sarvam
-voice, and you talk in English, Tamil or a mix.
+**Working:** a real phone call in English with an AI host in a Sarvam voice.
+
+**Being tested:** Tamil, mixed speech, interruptions and reply speed.
 
 **Not built yet:** stories, characters and the mystery.
 

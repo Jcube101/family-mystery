@@ -3,8 +3,8 @@
 **Goal:** give families a reason to call. A grandparent tells a true story on a phone call, it
 becomes a mystery, and a grandchild has to ring the grandparent to learn how it ends.
 
-Each part is marked **built** or **planned**. Built parts have passed the tests here, but no real
-call has been made yet.
+Each part is marked **built** or **planned**. Built parts have passed the tests here. One real call
+has worked, in English. The roadmap lists what still needs trying on a real call.
 
 ## A phone call (built)
 
@@ -16,7 +16,7 @@ call has been made yet.
 - A turn ends after 700 ms of quiet.
 - A call ends after 10 minutes, or after 60 seconds with nobody speaking.
 
-## Languages (built, not tried with real speech)
+## Languages (built, tried only in English)
 
 - The caller's language is detected for each utterance. Mixed speech is written as spoken, with
   Tamil in Tamil script and English in Latin script.

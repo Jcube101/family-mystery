@@ -26,6 +26,11 @@ Decisions with their reasons, and surprises worth not repeating.
 - **The stand-ins answer faster than people do.** With a 100 ms pause, replies began before the
   delay timer had noticed the caller stop. Use a realistic pause when measuring delays.
 
+- **Names are the weak spot on phone audio.** On the first real call, ordinary sentences came through
+  correctly, but one name was misheard and "Taylor Swift" arrived as "Tailor Swift". The AI asked again
+  and recovered. Character names matter here, so try giving Sarvam the names as `keyterms`.
+- **The language model is quick:** one reply on that call began 0.26 seconds after it was asked.
+
 ## Still unknown
 
 - Whether Sarvam accepts a change of voice language partway through a reply. We send one when a
