@@ -1,0 +1,19 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Anything from a real call
+calls/
+*.db
+*.sqlite*
+*.wav
+*.mp3
+*.m4a
+*.ogg
+*.opus
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/

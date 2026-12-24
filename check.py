@@ -1,0 +1,156 @@
+"""Check your keys and hear the voice, without making a call.
+
+python check.py
+
+Asks Sarvam to say one English, one Tamil and one mixed line, then sends the
+sound back to Sarvam to see what it hears. It costs a few paise.
+"""
+
+import asyncio
+import base64
+import json
+import time
+import wave
+from pathlib import Path
+from urllib.parse import urlencode
+
+import websockets
+from openai import AsyncOpenAI
+from twilio.rest import Client
+
+import config
+from call import PROMPT
+from languages import language_of
+
+LINES = [
+    "Hello, can you hear me clearly?",
+    "வணக்கம், நீங்க எப்படி இருக்கீங்க?",
+    "Selvam, அந்த carrier-ல என்ன இருந்துச்சு?",
+]
+SAMPLES = Path(__file__).parent / "calls"
+KEY = {"api-subscription-key": config.SARVAM_API_KEY}
+
+
+async def speak(text: str) -> tuple[bytes, float]:
+    """Return the audio and the seconds until the first of it arrived."""
+    url = f"wss://api.sarvam.ai/text-to-speech/ws?model={config.TTS_MODEL}&send_completion_event=true"
+    audio, first = b"", 0.0
+    async with websockets.connect(url, additional_headers=KEY) as ws:
+        settings = {
+            "target_language_code": str(language_of(text)),
+            "speaker": config.TTS_VOICE,
+            "speech_sample_rate": str(config.PHONE_RATE),
+            "output_audio_codec": "linear16",
+            "min_buffer_size": 30,
+            "model": config.TTS_MODEL,
+        }
+        await ws.send(json.dumps({"type": "config", "data": settings}))
+        started = time.monotonic()
+        await ws.send(json.dumps({"type": "text", "data": {"text": text}}))
+        await ws.send(json.dumps({"type": "flush"}))
+        async for raw in ws:
+            message = json.loads(raw)
+            if message["type"] == "audio":
+                first = first or time.monotonic() - started
+                audio += base64.b64decode(message["data"]["audio"])
+            elif message["type"] == "error":
+                raise RuntimeError(message["data"]["message"])
+            elif message.get("data", {}).get("event_type") == "final":
+                break
+    if not audio:
+        raise RuntimeError("Sarvam sent no audio")
+    return audio, first
+
+
+async def listen(audio: bytes) -> tuple[str, str]:
+    """Return the words Sarvam hears and the language it detects."""
+    query = urlencode(
+        {
+            "language_code": "auto",
+            "model": config.STT_MODEL,
+            "mode": "codemix",
+            "stream_type": "fast",
+            "encoding": "linear16",
+            "sample_rate": config.PHONE_RATE,
+        }
+    )
+    words, language = [], "?"
+    async with websockets.connect(
+        f"wss://api.sarvam.ai/speech-to-text-realtime/ws?{query}", additional_headers=KEY
+    ) as ws:
+
+        async def talk():
+            sound = audio + b"\0" * config.PHONE_RATE * 2 * 2  # then two seconds of quiet
+            for start in range(0, len(sound), 1600):  # 100 ms at a time, as a call would
+                chunk = base64.b64encode(sound[start : start + 1600]).decode()
+                await ws.send(json.dumps({"event": "audio_input", "audio": chunk}))
+                await asyncio.sleep(0.1)
+            await ws.send(json.dumps({"event": "end"}))
+
+        talking = asyncio.create_task(talk())
+        async for raw in ws:
+            message = json.loads(raw)
+            if message["event"] == "transcript.final" and message.get("text"):
+                words.append(message["text"])
+                language = message.get("language", language)
+            elif message["event"] == "error":
+                raise RuntimeError(message.get("message"))
+            elif message["event"] == "session.end":
+                break
+        await talking
+    return " ".join(words), language
+
+
+async def check_voice(number: int, line: str) -> str:
+    audio, first = await speak(line)
+    SAMPLES.mkdir(exist_ok=True)
+    path = SAMPLES / f"voice-{number}.wav"
+    with wave.open(str(path), "wb") as file:
+        file.setnchannels(1)
+        file.setsampwidth(2)
+        file.setframerate(config.PHONE_RATE)
+        file.writeframes(audio)
+    heard, language = await listen(audio)
+    return f"\n    said   {line}\n    heard  {heard} ({language})\n    first sound after {first:.2f}s, saved to calls/{path.name}"
+
+
+async def check_brain() -> str:
+    client = AsyncOpenAI(
+        api_key=config.SARVAM_API_KEY, base_url="https://api.sarvam.ai/v1", default_headers=KEY
+    )
+    started = time.monotonic()
+    reply = await client.chat.completions.create(
+        model=config.LLM_MODEL,
+        max_tokens=200,
+        messages=[
+            {"role": "system", "content": PROMPT},
+            {"role": "user", "content": "இன்னைக்கு நான் beach-க்கு போனேன்."},
+        ],
+    )
+    return f"{reply.choices[0].message.content} ({time.monotonic() - started:.2f}s)"
+
+
+async def check_twilio() -> str:
+    client = Client(config.TWILIO_ACCOUNT_SID, config.TWILIO_AUTH_TOKEN)
+    account = await asyncio.to_thread(client.api.accounts(config.TWILIO_ACCOUNT_SID).fetch)
+    numbers = await asyncio.to_thread(
+        client.incoming_phone_numbers.list, phone_number=config.TWILIO_NUMBER, limit=1
+    )
+    if not numbers:
+        raise RuntimeError("TWILIO_NUMBER isn't on this account")
+    return f"{account.type} account, calls go to {numbers[0].voice_url or 'nowhere yet'}"
+
+
+async def main() -> None:
+    config.require("SARVAM_API_KEY", "TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_NUMBER")
+    checks = [("Twilio", check_twilio()), ("Reply", check_brain())]
+    checks += [(f"Voice {i}", check_voice(i, line)) for i, line in enumerate(LINES, 1)]
+    for name, check in checks:
+        try:
+            print(f"OK    {name}: {await asyncio.wait_for(check, 40)}")
+        except Exception as error:
+            print(f"FAIL  {name}: {type(error).__name__}: {error}")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

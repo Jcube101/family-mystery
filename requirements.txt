@@ -1,0 +1,4 @@
+pipecat-ai[runner,sarvam,websocket]==1.19.0
+twilio==9.14.1
+python-dotenv>=1.0
+python-multipart>=0.0.20

@@ -1,0 +1,32 @@
+"""Settings, read from .env."""
+
+import os
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+SARVAM_API_KEY = os.getenv("SARVAM_API_KEY", "")
+TWILIO_ACCOUNT_SID = os.getenv("TWILIO_ACCOUNT_SID", "")
+TWILIO_AUTH_TOKEN = os.getenv("TWILIO_AUTH_TOKEN", "")
+TWILIO_NUMBER = os.getenv("TWILIO_NUMBER", "")
+
+STT_MODEL = "saaras:v4"
+LLM_MODEL = os.getenv("LLM_MODEL") or "sarvam-105b-conversations"
+TTS_MODEL = "bulbul:v4-flash"
+TTS_VOICE = os.getenv("TTS_VOICE") or "aparna_en_companion"
+
+# Caps what a forgotten or unwanted call can cost.
+MAX_CALL_MINUTES = float(os.getenv("MAX_CALL_MINUTES") or 10)
+
+# Twilio's phone audio is always 8 kHz.
+PHONE_RATE = 8000
+
+PORT = 7860
+
+
+def require(*names: str) -> None:
+    """Stop with a readable message if a setting is missing."""
+    missing = [name for name in names if not globals()[name]]
+    if missing:
+        raise SystemExit(f"Missing from .env: {', '.join(missing)}")
