@@ -1,0 +1,34 @@
+# Learnings
+
+Decisions with their reasons, and surprises worth not repeating.
+
+## Decisions
+
+- **Twilio Media Streams over Conversation Relay:** Relay's listed speech-to-text providers don't
+  include Sarvam, and Indian languages are the point.
+- **Sarvam decides when a turn ends,** using its own voice detection. Its Pipecat guide warns that
+  a second detector making the same decision causes delays and false turns.
+- **A 700 ms pause ends a turn,** down from Sarvam's default of 1000. Lower is quicker, but cuts
+  off people who speak slowly. This is a starting guess and needs a real call.
+- **The voice's language comes from the script of the reply,** not from the caller's detected
+  language. Sarvam wants the code to match the text it is about to speak.
+- **A one-time pass guards the audio stream.** Twilio signs the `/voice` request, so the pass
+  ties each stream to a call Twilio vouched for.
+- **The opening can't be interrupted,** so nobody misses that this is an AI keeping a record.
+
+## Surprises
+
+- **Pipecat's delay timer stayed silent.** It needs voice-detection frames, and Pipecat switches
+  its built-in detector off when Sarvam decides the turns. A separate `VADProcessor` now supplies
+  the frames and does nothing else. Without it, no delays are recorded and nothing warns you.
+- **Pipecat refuses Sarvam voice models it doesn't list.** Changing the model name in the settings
+  isn't enough to try a new one.
+- **The stand-ins answer faster than people do.** With a 100 ms pause, replies began before the
+  delay timer had noticed the caller stop. Use a realistic pause when measuring delays.
+
+## Still unknown
+
+- Whether Sarvam accepts a change of voice language partway through a reply. We send one when a
+  reply switches language, and its docs don't say.
+- How well detection handles Tamil and English in one sentence. Sarvam's examples use Hindi.
+- How older voices come through on phone audio.

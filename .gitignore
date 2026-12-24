@@ -17,3 +17,6 @@ calls/
 .venv/
 __pycache__/
 .pytest_cache/
+
+# Private notes for Claude Code sessions
+CLAUDE.local.md

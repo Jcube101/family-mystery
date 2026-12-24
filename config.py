@@ -22,7 +22,7 @@ MAX_CALL_MINUTES = float(os.getenv("MAX_CALL_MINUTES") or 10)
 # Twilio's phone audio is always 8 kHz.
 PHONE_RATE = 8000
 
-PORT = 7860
+PORT = 8026
 
 
 def require(*names: str) -> None:

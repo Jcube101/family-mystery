@@ -1,0 +1,49 @@
+# Roadmap
+
+**Living document**, kept by Job and Claude Code sessions. Last updated: 2026-12-25.
+
+| Symbol | Meaning |
+| --- | --- |
+| ✅ | Shipped: works on a real call |
+| 🚧 | In progress |
+| 📋 | Planned |
+| 💡 | Idea, no commitment |
+
+## 1. One working call 🚧
+
+- Code written, and tested with stand-ins for Twilio and Sarvam.
+- **Done when,** on a real phone call:
+  - [ ] you speak, a Sarvam voice answers, and both sides are clear
+  - [ ] the delay is measured over ten turns, with the typical and worst times written down
+  - [ ] talking over the voice stops it, and it answers what you said
+  - [ ] Tamil is understood and answered in Tamil
+  - [ ] Tamil and English mixed in one sentence is understood
+
+## 2. Story in, case out 📋
+
+- The story call, consent and the read-back for approval
+- A story becomes characters, clues and a sealed ending
+- Always-on home for the app, off the laptop
+
+## 3. Characters who keep a secret 📋
+
+- Three characters with their own voices, and switching between them by name
+- Clues that unlock with the right question
+- Tests that try to trick the ending out of them
+
+## 4. The call home 📋
+
+- Hand the caller to the storyteller for the ending
+- Try it with real callers
+- Demo video
+
+## Later 💡
+
+- Ring the number, hang up, and get called back, so relatives don't pay for an international call
+- A character who calls back with a tip
+- A ready-made fictional case that anyone can play
+- Faster replies
+
+## Changelog
+
+- **2026-12-25:** First version of the call. Added the standard docs. Moved the app to port 8026.

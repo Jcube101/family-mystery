@@ -56,7 +56,7 @@ You need Python 3.12, a Sarvam API key, a Twilio number on a paid account, and
    ```
 4. In a second window, open it to the internet and leave that running too:
    ```powershell
-   ngrok http 7860
+   ngrok http 8026
    ```
 5. In a third window, point your number at the `https://` address ngrok shows:
    ```powershell
@@ -89,6 +89,14 @@ pytest
 
 The tests run whole calls against stand-ins for Twilio and Sarvam, so they need no keys
 and cost nothing. They check the wiring, not how the real services sound or how fast they are.
+
+## More
+
+- [SPEC.md](SPEC.md): how it must behave
+- [ROADMAP.md](ROADMAP.md): what's done and what's next
+- [LEARNINGS.md](LEARNINGS.md): decisions and surprises
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to help
+- [CLAUDE.md](CLAUDE.md): rules for AI coding sessions
 
 ## Licence
 

@@ -1,0 +1,58 @@
+# CLAUDE.md
+
+Working guide for Claude Code sessions in this repo.
+
+**Living document**, kept by Job and Claude Code sessions. Last updated: 2026-12-25.
+
+## This repo is public: read first
+
+- **No real family material:** no recordings, transcripts, names or stories. Examples are fictional.
+- **No secrets:** no API keys, phone numbers or account IDs. Keys live in `.env`, which Git ignores.
+- **No private details** in files, comments or commit messages: tunnel addresses, home-folder
+  paths, usernames, other projects, or the names and links of unreleased models.
+- Host-specific notes go in `CLAUDE.local.md`, which Git ignores.
+- Before every push, read the diff for all of the above.
+
+## Locked decisions
+
+These are Job's calls. Don't change them without asking.
+
+- The characters can't reveal the ending. Only the storyteller can.
+- Callers are told they are talking to an AI and being recorded, before they can speak.
+- The storyteller approves a case before anyone plays it.
+- Any language in, and the reply follows the speaker's language. Tamil and English come first.
+- Get one call working before adding features.
+
+## The code
+
+- `server.py`: answers Twilio. `/voice` checks Twilio's signature and issues a one-time pass, and
+  `/ws` accepts only a stream carrying that pass. Don't add a way around either check.
+- `call.py`: the Pipecat pipeline for one call.
+- `languages.py`: picks the voice's language from a sentence's script.
+- `phone.py` and `check.py`: command-line helpers.
+- `config.py`: every setting. Nothing else reads the environment.
+
+## Rules
+
+- **Check current docs first.** Read Sarvam's, Twilio's and Pipecat's live docs before changing
+  integration code. Model names and limits change often.
+- **Pipecat is pinned to 1.19.0,** which pins `sarvamai` 0.1.28. It refuses Sarvam voice models it
+  doesn't list. Don't upgrade either one in passing.
+- **The app uses port 8026.** Don't move it without checking Job's port registry.
+- **Tamil goes in Tamil script,** never romanised. AI-written Tamil is unchecked until a fluent
+  speaker has read it, so say so.
+- **Say what is untested.** Passing tests here means the wiring works, not that a real call does.
+- Run `python -m pytest` before every push.
+
+## Keeping the docs current
+
+Update these in the same commit as the change they describe. Add and correct, but don't delete or
+reorder Job's decisions without asking.
+
+| File | Holds |
+| --- | --- |
+| `README.md` | What it is, what works now, how to run it |
+| `SPEC.md` | How it must behave |
+| `ROADMAP.md` | Status, build order and changelog |
+| `LEARNINGS.md` | Decisions with reasons, and surprises worth not repeating |
+| `CONTRIBUTING.md` | How someone else can help |
