@@ -30,9 +30,10 @@ Decisions with their reasons, and surprises worth not repeating.
   correctly, but one name was misheard and "Taylor Swift" arrived as "Tailor Swift". The AI asked again
   and recovered. Character names matter here, so try giving Sarvam the names as `keyterms`.
 - **The language model is quick:** one reply on that call began 0.26 seconds after it was asked.
-- **A Tamil sentence with English in it came back as Marathi** on the second real call, and another
-  Tamil line had a word that didn't fit. Language detection is per utterance and can jump. Each line's
-  detected language and confidence are now saved, so we can see whether low confidence predicts this.
+- **An English title in a Tamil chat came back as Marathi words** on the second real call: "Doomsday"
+  turned into a Marathi phrase, so the words were wrong, not only the language. Titles and names are
+  what `keyterms` are for, so each case should send Sarvam its character and place names. Each line's
+  detected language and confidence are now saved, to see whether low confidence predicts this.
 - **The AI refused Hindi, in Tamil, when asked in English.** Our own prompt named only English and
   Tamil. The prompt now lists all the languages the voice speaks.
 - **Delays over 14 real turns:** 1.24 seconds in the middle, 1.11 to 1.61 overall. The 0.7 second
