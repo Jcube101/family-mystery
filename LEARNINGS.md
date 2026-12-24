@@ -30,10 +30,17 @@ Decisions with their reasons, and surprises worth not repeating.
   correctly, but one name was misheard and "Taylor Swift" arrived as "Tailor Swift". The AI asked again
   and recovered. Character names matter here, so try giving Sarvam the names as `keyterms`.
 - **The language model is quick:** one reply on that call began 0.26 seconds after it was asked.
+- **A Tamil sentence with English in it came back as Marathi** on the second real call, and another
+  Tamil line had a word that didn't fit. Language detection is per utterance and can jump. Each line's
+  detected language and confidence are now saved, so we can see whether low confidence predicts this.
+- **The AI refused Hindi, in Tamil, when asked in English.** Our own prompt named only English and
+  Tamil. The prompt now lists all the languages the voice speaks.
+- **Delays over 14 real turns:** 1.24 seconds in the middle, 1.11 to 1.61 overall. The 0.7 second
+  pause that ends a turn is more than half of that, so it is the first thing to tune.
 
 ## Still unknown
 
 - Whether Sarvam accepts a change of voice language partway through a reply. We send one when a
   reply switches language, and its docs don't say.
-- How well detection handles Tamil and English in one sentence. Sarvam's examples use Hindi.
+- How often detection gets Tamil and English in one sentence wrong. We have two calls so far.
 - How older voices come through on phone audio.

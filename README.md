@@ -8,9 +8,10 @@ Built for the Sarvam Year-End Hackathon, in the Call Family More track.
 
 ## Where it is now
 
-**Working:** a real phone call in English with an AI host in a Sarvam voice.
+**Working:** a real phone call with an AI host in a Sarvam voice, in English and Tamil. It stops when
+you talk over it, and typically replies in about 1.2 seconds.
 
-**Being tested:** Tamil, mixed speech, interruptions and reply speed.
+**Being improved:** Tamil and mixed speech are sometimes misheard.
 
 **Not built yet:** stories, characters and the mystery.
 
@@ -76,7 +77,7 @@ On a Mac or Linux, use `python3 -m venv .venv`, `.venv/bin/python` and `cp`.
 ## Privacy
 
 - The AI says it is an AI, and that it keeps a written record, before the caller can speak.
-- That record is the words and the reply delays, in `calls/` on your computer. Git ignores
+- That record is the words, the detected languages and the reply delays, in `calls/` on your computer. Git ignores
   the folder. Call audio isn't saved. Delete the files when you don't need them.
 - Audio and text pass through Twilio and Sarvam to make the call work.
 - No real family stories, recordings or names belong in this repo.

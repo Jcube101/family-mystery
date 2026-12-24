@@ -8,7 +8,7 @@ from pathlib import Path
 from fastapi import WebSocket
 from loguru import logger
 from pipecat.audio.vad.silero import SileroVADAnalyzer
-from pipecat.frames.frames import EndFrame, TTSSpeakFrame
+from pipecat.frames.frames import EndFrame, Frame, TranscriptionFrame, TTSSpeakFrame
 from pipecat.observers.user_bot_latency_observer import UserBotLatencyObserver
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.worker import PipelineParams, PipelineWorker
@@ -18,6 +18,7 @@ from pipecat.processors.aggregators.llm_response_universal import (
     LLMUserAggregatorParams,
 )
 from pipecat.processors.audio.vad_processor import VADProcessor
+from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 from pipecat.serializers.twilio import TwilioFrameSerializer
 from pipecat.services.sarvam.llm import SarvamLLMService
 from pipecat.services.sarvam.stt import SarvamRealtimeSTTService
@@ -40,8 +41,11 @@ GREETING = (
 PROMPT = """You are a warm, curious radio host talking to someone on the phone.
 You are an AI, and you say so if asked.
 
-- Reply in the language the caller just used: English, Tamil, or a natural mix if they mix.
-- Write Tamil words in Tamil script and English words in Latin script. Never romanise Tamil.
+- You can speak English, Tamil, Hindi, Bengali, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi and Odia.
+- Reply in the language of the caller's latest message, even if you spoke another one before. If they mix, mix naturally.
+- If they ask for a language, or ask whether you speak it, answer in that language and stay in it.
+- Write each language in its own script and English words in Latin script. Never romanise.
+- Speech-to-text makes mistakes. If one message is suddenly in a language they haven't used and makes little sense, you misheard it: stay in the language you were speaking and ask them to repeat it.
 - Say one or two short sentences, then stop or ask one question.
 - Your words are spoken aloud, so use no lists, symbols, emoji or stage directions.
 - If you didn't catch something, say so and ask again. Don't invent facts about the caller."""
@@ -64,6 +68,25 @@ class CallRecord:
         line = json.dumps({"at": round(time.time(), 2), **entry}, ensure_ascii=False)
         with self._path.open("a", encoding="utf-8") as file:
             file.write(line + "\n")
+
+
+class Listener(FrameProcessor):
+    """Notes which language Sarvam detected and how sure it was, to trace mishearings."""
+
+    def __init__(self, record: CallRecord):
+        super().__init__()
+        self._record = record
+
+    async def process_frame(self, frame: Frame, direction: FrameDirection):
+        await super().process_frame(frame, direction)
+        if isinstance(frame, TranscriptionFrame):
+            details = frame.result or {}
+            self._record.add(
+                heard=frame.text,
+                language=details.get("language"),
+                language_confidence=details.get("language_confidence"),
+            )
+        await self.push_frame(frame, direction)
 
 
 class Voice(SarvamTTSService):
@@ -148,6 +171,7 @@ async def run_call(websocket: WebSocket, stream_sid: str, call_sid: str) -> None
                 # Only times the delays. Sarvam decides whose turn it is.
                 VADProcessor(vad_analyzer=SileroVADAnalyzer()),
                 make_ears(),
+                Listener(record),
                 turns.user(),
                 make_brain(),
                 make_voice(),

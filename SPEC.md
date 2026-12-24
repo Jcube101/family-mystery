@@ -3,8 +3,8 @@
 **Goal:** give families a reason to call. A grandparent tells a true story on a phone call, it
 becomes a mystery, and a grandchild has to ring the grandparent to learn how it ends.
 
-Each part is marked **built** or **planned**. Built parts have passed the tests here. One real call
-has worked, in English. The roadmap lists what still needs trying on a real call.
+Each part is marked **built** or **planned**. Built parts have passed the tests here. Real calls
+have worked in English and Tamil. The roadmap lists what still needs trying on a real call.
 
 ## A phone call (built)
 
@@ -16,11 +16,12 @@ has worked, in English. The roadmap lists what still needs trying on a real call
 - A turn ends after 700 ms of quiet.
 - A call ends after 10 minutes, or after 60 seconds with nobody speaking.
 
-## Languages (built, tried only in English)
+## Languages (built, tried in English and Tamil)
 
 - The caller's language is detected for each utterance. Mixed speech is written as spoken, with
   Tamil in Tamil script and English in Latin script.
-- The AI is told to reply in the language just used, or a natural mix.
+- The AI is told to reply in the language just used, or a natural mix, in any of the 11 languages
+  the voice speaks. A sudden, senseless change of language is treated as a mishearing.
 - The voice's language is set per sentence from its script. Any Indian script beats English, so a
   Tamil sentence with English words is spoken as Tamil.
 - **Planned:** one borrowed word or a one-word answer doesn't switch the conversation. If the voice
@@ -31,7 +32,7 @@ has worked, in English. The roadmap lists what still needs trying on a real call
 - Requests Twilio didn't sign are refused. A stream needs a one-time pass from a signed call, and
   the pass expires after 60 seconds.
 - The server listens on this computer only. A tunnel makes it public.
-- The words and reply delays go to `calls/`, which Git ignores. The app doesn't save call audio.
+- The words, detected languages and reply delays go to `calls/`, which Git ignores. The app doesn't save call audio.
 
 ## The story call (planned)
 

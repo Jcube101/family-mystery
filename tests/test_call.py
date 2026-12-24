@@ -71,7 +71,12 @@ class FakeServices:
                     text, language = self.heard.pop(0)
                     await ws.send_json({"event": "vad.speech_end"})
                     await ws.send_json(
-                        {"event": "transcript.final", "text": text, "language": language}
+                        {
+                            "event": "transcript.final",
+                            "text": text,
+                            "language": language,
+                            "language_confidence": 0.9,
+                        }
                     )
         except WebSocketDisconnect:
             pass
@@ -266,6 +271,8 @@ def test_speak_and_be_answered(monkeypatch, tmp_path):
     assert {language for language, text in services.said if "happened" in text} == {"en-IN"}
 
     lines = record(tmp_path)
+    heard = [line for line in lines if "heard" in line]
+    assert [(h["language"], h["language_confidence"]) for h in heard] == [("en-IN", 0.9), ("ta-IN", 0.9)]
     assert [line["who"] for line in lines if "who" in line] == ["ai", "caller", "ai", "caller", "ai"]
 
 

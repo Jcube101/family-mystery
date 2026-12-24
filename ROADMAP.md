@@ -11,13 +11,14 @@
 
 ## 1. One working call 🚧
 
-- First real call made on 2026-12-25, in English. The remaining checks are below.
+- First real calls made on 2026-12-25, in English and Tamil. What's left is below.
 - **Done when,** on a real phone call:
   - [x] you speak, a Sarvam voice answers, and both sides are clear
-  - [ ] the delay is measured over ten turns, with the typical and worst times written down
-  - [ ] talking over the voice stops it, and it answers what you said
-  - [ ] Tamil is understood and answered in Tamil
-  - [ ] Tamil and English mixed in one sentence is understood
+  - [x] the delay is measured over ten turns: typically 1.2 seconds, 1.6 at worst, over 14 turns
+  - [x] talking over the voice stops it, and it answers what you said
+  - [ ] Tamil is understood reliably and answered in Tamil (works, with some mishearing)
+  - [ ] Tamil and English mixed in one sentence is understood reliably (same)
+  - [ ] the reply follows a change of language, including a request for Hindi
 
 ## 2. Story in, case out 📋
 
@@ -46,5 +47,7 @@
 
 ## Changelog
 
+- **2026-12-25:** Second real call, in Tamil and English. Reply language now follows the caller's latest
+  message and covers every language the voice speaks. Detected languages are saved with the record.
 - **2026-12-25:** First real call: a short chat in English, with the app ringing the phone.
 - **2026-12-25:** First version of the call. Added the standard docs. Moved the app to port 8026.
