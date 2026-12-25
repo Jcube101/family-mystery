@@ -28,6 +28,14 @@ CAST_VOICES = {
 # Caps what a forgotten or unwanted call can cost.
 MAX_CALL_MINUTES = float(os.getenv("MAX_CALL_MINUTES") or 10)
 
+# Opens /switch, where the lines are opened and closed. Without a long one, that page doesn't exist.
+SWITCH_PASSWORD = os.getenv("SWITCH_PASSWORD", "")
+# Whether the web page shows TWILIO_NUMBER while the lines are open.
+SHOW_NUMBER = (os.getenv("SHOW_NUMBER") or "yes").lower() == "yes"
+# The only case a visitor to the web page can play, and how many can play at once.
+BROWSER_CASE = "1210"
+MAX_BROWSER_CALLS = int(os.getenv("MAX_BROWSER_CALLS") or 5)
+
 # DEBUG prints callers' words in the server window, and to the system log when run as a service.
 LOG_LEVEL = os.getenv("LOG_LEVEL") or "INFO"
 

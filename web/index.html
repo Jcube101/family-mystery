@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Family Mystery: question the suspects, then ring your grandmother</title>
+<meta name="description" content="Your grandmother's true story, turned into a mystery you solve by talking. The suspects can't tell you the ending. Only she can.">
+<meta name="theme-color" content="#ffc60b">
+<meta property="og:title" content="Family Mystery">
+<meta property="og:description" content="A true family story, turned into a mystery you solve by talking. Only the person who lived it knows the ending.">
+<meta property="og:image" content="$base/web/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/web/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/web/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/web/fonts/anek-tamil-title.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/web/style.css">
+<script type="module" src="/web/page.js"></script>
+</head>
+<body data-lines="checking" data-scene="0">
+<a class="skip" href="#case">Skip to the case</a>
+<canvas id="tiffin" aria-hidden="true"></canvas>
+
+<main id="page">
+  <section class="scene hero" data-pose="0">
+    <div class="board">
+      <h1>
+        <span lang="ta" aria-hidden="true">குடும்ப மர்மம்</span>
+        <span lang="hi" aria-hidden="true">पारिवारिक रहस्य</span>
+        <span class="name">Family Mystery</span>
+      </h1>
+      <p class="pitch">Your grandmother’s true story, turned into a mystery you solve by talking. The suspects can’t tell you the ending. Only she can.</p>
+      <div class="ways">
+        <button class="go" data-play type="button" disabled>Question the suspects</button>
+        <p class="lines" role="status"><i class="lamp" aria-hidden="true"></i><span data-status>Checking the lines</span></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene" id="case" data-pose="1">
+    <div class="words">
+      <h2>The Tiffin That Came Back Full</h2>
+      <p>Madurai railway colony, 1974. Every day Kamala, 19, sends her father’s lunch to the signal cabin. Every evening the tiffin carrier comes home empty.</p>
+      <p class="turn">One Friday it comes home full.</p>
+      <p>Three people saw something. Each will talk to you, out loud, and each is holding something back.</p>
+    </div>
+  </section>
+
+  <section class="scene" data-pose="2">
+    <div class="words">
+      <h3>Murugan</h3>
+      <p class="role">Station porter. He carried the lunch.</p>
+      <blockquote>“It weighed the same going home as it did going out.”</blockquote>
+      <p class="hint">Ask him who he handed it to.</p>
+    </div>
+  </section>
+
+  <section class="scene" data-pose="3">
+    <div class="words">
+      <h3>Meenakshi Akka</h3>
+      <p class="role">Flower seller. Everyone passes her gate.</p>
+      <blockquote>“Some things are not mine to tell.”</blockquote>
+      <p class="hint">Ask her about that morning.</p>
+    </div>
+  </section>
+
+  <section class="scene" data-pose="4">
+    <div class="words">
+      <h3>Selvam</h3>
+      <p class="role">Kamala’s brother, 10. Mouth full of lemon sweet.</p>
+      <blockquote>“I told her not to touch it!”</blockquote>
+      <p class="hint">Ask him where the sweet came from.</p>
+    </div>
+  </section>
+
+  <section class="scene" data-pose="5">
+    <div class="words">
+      <h2>The last box won’t open</h2>
+      <p>It belongs to Paati, the grandmother who told the story. The suspects were never given her ending, so you can’t trick it out of them. A line that would give it away is stopped before it’s spoken.</p>
+      <p>Guess all you like. To find out, you have to ring her.</p>
+      <button class="go" data-play type="button" disabled>Question the suspects</button>
+    </div>
+  </section>
+
+  <div class="solid">
+    <section class="family" aria-labelledby="family-title">
+      <h2 id="family-title">Then do it with your own family</h2>
+      <ol>
+        <li><h3>She tells it</h3><p>The host rings her and asks for one true story, in the language she’s happiest in. It saves nothing until she says yes.</p></li>
+        <li><h3>She approves it</h3><p>It rings back and reads her the mystery. Until she says yes to it, nobody can play.</p></li>
+        <li><h3>You question it</h3><p>Ring in with the code. Speak Tamil, English or Hindi, or mix them.</p></li>
+        <li><h3>You ring her</h3><p>You’ll have a theory, and she’ll have the ending. That’s the call this was all for.</p></li>
+      </ol>
+      <p class="note">Story calls are set up by hand for now, so this page plays one case, and that one is made up. No real family’s story is ever shown here.</p>
+    </section>
+
+    <section class="inside" aria-labelledby="inside-title">
+      <h2 id="inside-title">Between your question and their answer</h2>
+      <table>
+        <thead><tr><th scope="col">What happens</th><th scope="col">What does it</th></tr></thead>
+        <tbody>
+          <tr><td>Your words are heard, even when you mix languages</td><td>Sarvam Saaras</td></tr>
+          <tr><td>It decides who you’re talking to, and if you’ve earned a clue</td><td>Sarvam Prism</td></tr>
+          <tr><td>The suspect thinks of a reply, knowing only their own part</td><td>Sarvam 105B</td></tr>
+          <tr><td>The reply is checked against the sealed ending</td><td>Sarvam Prism</td></tr>
+          <tr><td>They say it, each in their own voice</td><td>Sarvam Bulbul</td></tr>
+        </tbody>
+      </table>
+      <p>Opening scenes are translated by Sarvam Mayura. Phone calls arrive through Twilio, and Pipecat runs the conversation.</p>
+      <p><a href="https://github.com/Jcube101/family-mystery">Read the code on GitHub</a></p>
+    </section>
+
+    <footer>
+      <p>You’ll be talking to an AI. It keeps a written record of each call, not the sound. Your voice passes through Sarvam, and through Twilio if you ring by phone.</p>
+      <p>Built for the Sarvam Year-End Hackathon.</p>
+    </footer>
+  </div>
+</main>
+
+<section id="call" data-state="before" aria-labelledby="call-title" hidden>
+  <header>
+    <p class="lines"><i class="lamp" aria-hidden="true"></i><span id="call-status" role="status">Ready</span></p>
+    <button type="button" class="plain" id="leave">Back to the page</button>
+  </header>
+
+  <div class="panel before">
+    <h2 id="call-title" tabindex="-1">The Tiffin That Came Back Full</h2>
+    <fieldset>
+      <legend>Open the scene in</legend>
+      <label><input type="radio" name="language" value="en-IN" checked><span>English</span></label>
+      <label><input type="radio" name="language" value="ta-IN"><span lang="ta">தமிழ்</span></label>
+      <label><input type="radio" name="language" value="hi-IN"><span lang="hi">हिन्दी</span></label>
+    </fieldset>
+    <p>After that, speak any of them, or mix. You’ll be talking to an AI, and it keeps a written record of the call.</p>
+    <button type="button" class="go" id="start">Start talking</button>
+  </div>
+
+  <div class="panel during">
+    <p id="who"></p>
+    <p id="line" aria-live="polite"></p>
+    <p id="heard"></p>
+  </div>
+
+  <div class="panel after">
+    <h2 id="after-title" tabindex="-1"></h2>
+    <p id="after-text"></p>
+    <button type="button" class="go" id="again">Try again</button>
+  </div>
+
+  <aside aria-labelledby="clues-title">
+    <h3 id="clues-title">Clues</h3>
+    <ul id="clues"></ul>
+  </aside>
+
+  <div class="controls">
+    <button type="button" id="mute" aria-pressed="false">Mute</button>
+    <button type="button" id="hang-up">Hang up</button>
+  </div>
+</section>
+</body>
+</html>

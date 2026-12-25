@@ -31,6 +31,15 @@ Decisions with their reasons, and surprises worth not repeating.
 - **Keypad and voice both work for the code,** because digits are easy to mishear on a phone line. Keys
   arrive inside Twilio's audio stream, so no extra Twilio step is needed.
 
+- **Browser calls go straight to our server, not through Twilio.** That costs nothing on Twilio, needs no extra keys,
+  and gives Sarvam 16 kHz sound instead of the phone's 8.
+- **The lines start closed, and a broken switch counts as closed,** because a mistake there costs a call, while the
+  other way costs money.
+- **While closed, an incoming call is rejected, not answered with a message.** Twilio charges for a message.
+- **The page's look comes from the case:** station boards in India are yellow, with each name in three scripts, and
+  steel tiffin boxes carry their owner's name pricked in dots. Each suspect is a box. The storyteller's won't open.
+- **Anek for type,** because one family covers Latin, Tamil and Devanagari, and its licence allows it in a public repo.
+
 ## Surprises
 
 - **The server log broke our own promise.** Pipecat's debug log prints every word a caller says, so on a

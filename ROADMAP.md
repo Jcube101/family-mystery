@@ -55,6 +55,15 @@
 - Clues that unlock with the right question
 - Tests that try to trick the ending out of them
 
+## A page for visitors 🚧
+
+- Built and tested with stand-ins: the landing page, playing 1210 from the browser, and the on/off switch
+- **Done when:**
+  - [ ] a full game works in the browser with the real voices, on a computer and on a phone
+  - [ ] the voices don't interrupt themselves through a laptop's speakers
+  - [ ] the demo video is on the page
+- A fluent speaker checks the page's Tamil and Hindi: the title and the names on the boxes
+
 ## 4. The call home 📋
 
 - Hand the caller to the storyteller for the ending
@@ -70,6 +79,7 @@
 
 ## Changelog
 
+- **2026-12-26:** Added a landing page, playing the fictional case from the browser, and a switch that closes every line.
 - **2026-12-26:** The app now runs on an always-on Raspberry Pi 5. All tests pass on it, and a real call worked.
 - **2026-12-26:** Added a service file for running off the laptop. Callers' words no longer go to the server log.
 - **2026-12-26:** Case codes worked on a real call, both spoken and keyed in.

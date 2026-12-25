@@ -77,6 +77,23 @@ have worked in English and Tamil. The roadmap lists what still needs trying on a
    theory is right, and sends them to the storyteller.
 6. A character remembers only their own part of the conversation.
 
+## Playing from the web page (built, tried in a real browser with stand-in voices only)
+
+- The page at `/` explains the idea and plays one case, the fictional 1210. No other case can be reached from it.
+- The page says it is an AI that keeps a written record before the visitor starts, and the host says so again.
+- A visitor picks the opening's language. After that the game is the same as on the phone.
+- The page shows who is speaking, their words, the visitor's words and the clues found. A line reaches the page
+  only after the check against the ending.
+- Only our own page can ask for a call, and each pass works once. At most 5 browser calls run at a time.
+
+## The switch (built)
+
+- One switch covers calls in, calls out and browser calls. It starts closed, and an unreadable state counts as closed.
+- Closing it stops new calls before Sarvam is used, and ends calls in progress within a few seconds.
+- An incoming phone call is rejected with a busy tone rather than answered.
+- It is changed with `switch.py`, or at `/switch` with a password. Without a password of 12 characters or more,
+  that page doesn't exist.
+
 ## Keeping the ending secret (built)
 
 - The ending is stored apart from the case, and no character or host is ever given it.
@@ -90,4 +107,4 @@ have worked in English and Tamil. The roadmap lists what still needs trying on a
 
 ## Not included
 
-Accounts, a web or mobile app, and saving call audio without consent.
+Accounts, a mobile app, telling a story from the web page, and saving call audio without consent.

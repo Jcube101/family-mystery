@@ -1,5 +1,6 @@
-"""One phone call: hear the caller, think of a reply, say it."""
+"""One call, by phone or browser: hear the caller, think of a reply, say it."""
 
+import asyncio
 import json
 import time
 from datetime import datetime
@@ -17,6 +18,7 @@ from pipecat.frames.frames import (
     LLMFullResponseEndFrame,
     LLMFullResponseStartFrame,
     LLMTextFrame,
+    OutputTransportMessageUrgentFrame,
     STTUpdateSettingsFrame,
     TranscriptionFrame,
     TTSSpeakFrame,
@@ -31,6 +33,7 @@ from pipecat.processors.aggregators.llm_response_universal import (
 )
 from pipecat.processors.audio.vad_processor import VADProcessor
 from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
+from pipecat.serializers.base_serializer import FrameSerializer
 from pipecat.serializers.twilio import TwilioFrameSerializer
 from pipecat.services.sarvam.llm import SarvamLLMService
 from pipecat.services.sarvam.stt import SarvamRealtimeSTTService
@@ -47,6 +50,8 @@ import config
 import hosts
 import play
 import sarvam
+import switch
+from browser import HEAR_RATE, SPEAK_RATE, BrowserSerializer, Captions
 from digits import digits_in
 from hosts import Host, Permission
 from languages import language_of, with_language_note
@@ -62,6 +67,12 @@ PERMISSION_QUESTIONS = {
 }
 
 CALLS_DIR = Path(__file__).parent / "calls"
+
+# How often a call checks that the lines are still open.
+SWITCH_SECONDS = 2
+
+# The calls going on now.
+live: set[PipelineWorker] = set()
 
 
 class CallRecord:
@@ -364,10 +375,10 @@ def make_brain() -> SarvamLLMService:
     )
 
 
-def make_voice() -> Voice:
+def make_voice(rate: int) -> Voice:
     return Voice(
         api_key=config.SARVAM_API_KEY,
-        sample_rate=config.PHONE_RATE,
+        sample_rate=rate,
         settings=Voice.Settings(
             model=config.TTS_MODEL,
             voice=config.TTS_VOICE,
@@ -377,7 +388,29 @@ def make_voice() -> Voice:
 
 
 async def run_call(websocket: WebSocket, stream_sid: str, call_sid: str, host: Host) -> CallRecord:
-    """Hold one call, and return its record."""
+    """Hold one phone call, and return its record."""
+    serializer = TwilioFrameSerializer(
+        stream_sid=stream_sid,
+        call_sid=call_sid,
+        account_sid=config.TWILIO_ACCOUNT_SID,
+        auth_token=config.TWILIO_AUTH_TOKEN,
+    )
+    return await converse(websocket, serializer, host, config.PHONE_RATE, config.PHONE_RATE)
+
+
+async def run_browser_call(websocket: WebSocket, host: Host) -> CallRecord:
+    """Hold one call from the web page, and return its record."""
+    return await converse(websocket, BrowserSerializer(), host, HEAR_RATE, SPEAK_RATE, captions=True)
+
+
+async def converse(
+    websocket: WebSocket,
+    serializer: FrameSerializer,
+    host: Host,
+    hear_rate: int,
+    speak_rate: int,
+    captions: bool = False,
+) -> CallRecord:
     record = CallRecord(hold=host.save_after_yes)
     # The caller always hears that this is an AI and that we keep a record.
     mutes = [MuteUntilFirstBotCompleteUserMuteStrategy()]
@@ -393,12 +426,7 @@ async def run_call(websocket: WebSocket, stream_sid: str, call_sid: str, host: H
             audio_in_enabled=True,
             audio_out_enabled=True,
             session_timeout=int((host.minutes or config.MAX_CALL_MINUTES) * 60),
-            serializer=TwilioFrameSerializer(
-                stream_sid=stream_sid,
-                call_sid=call_sid,
-                account_sid=config.TWILIO_ACCOUNT_SID,
-                auth_token=config.TWILIO_AUTH_TOKEN,
-            ),
+            serializer=serializer,
         ),
     )
 
@@ -410,7 +438,7 @@ async def run_call(websocket: WebSocket, stream_sid: str, call_sid: str, host: H
         ),
     )
     delays = UserBotLatencyObserver()
-    voice = make_voice()
+    voice = make_voice(speak_rate)
     names = host.game.keyterms if host.game else []
 
     worker = PipelineWorker(
@@ -426,14 +454,15 @@ async def run_call(websocket: WebSocket, stream_sid: str, call_sid: str, host: H
                 Prompter(host, voice, record),
                 make_brain(),
                 Censor(host),
+                *([Captions(host)] if captions else []),
                 voice,
                 transport.output(),
                 turns.assistant(),
             ]
         ),
         params=PipelineParams(
-            audio_in_sample_rate=config.PHONE_RATE,
-            audio_out_sample_rate=config.PHONE_RATE,
+            audio_in_sample_rate=hear_rate,
+            audio_out_sample_rate=speak_rate,
         ),
         observers=[delays],
         idle_timeout_secs=90,
@@ -457,6 +486,9 @@ async def run_call(websocket: WebSocket, stream_sid: str, call_sid: str, host: H
         if record.is_open:
             logger.debug(f"Caller: {message.content}")
         record.add(who="caller", text=message.content)
+        if captions:
+            heard = {"type": "heard", "text": message.content}
+            await worker.queue_frame(OutputTransportMessageUrgentFrame(message=heard))
 
     @turns.assistant().event_handler("on_assistant_turn_stopped")
     async def on_ai_spoke(_aggregator, message):
@@ -468,7 +500,19 @@ async def run_call(websocket: WebSocket, stream_sid: str, call_sid: str, host: H
         logger.info(f"Delay: {seconds:.2f}s from the caller's last word to our first sound")
         record.add(delay_seconds=round(seconds, 2))
 
+    async def end_if_switched_off():
+        while switch.is_open():
+            await asyncio.sleep(SWITCH_SECONDS)
+        logger.info("The lines were closed, so this call ends")
+        await worker.cancel()
+
     runner = WorkerRunner(handle_sigint=False)
     await runner.add_workers(worker)
-    await runner.run()
+    watch = asyncio.create_task(end_if_switched_off())
+    live.add(worker)
+    try:
+        await runner.run()
+    finally:
+        live.discard(worker)
+        watch.cancel()
     return record

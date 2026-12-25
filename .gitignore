@@ -6,6 +6,8 @@
 # Anything from a real call
 calls/
 cases/
+switch.json
+switch.tmp
 *.db
 *.sqlite*
 *.wav

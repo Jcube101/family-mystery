@@ -27,6 +27,7 @@ import hosts
 import play
 import sarvam
 import server
+import switch
 
 HOST = "example.ngrok-free.app"
 FORM = {"CallSid": "CA123", "From": "+15550100001", "To": "+15550100000"}
@@ -44,6 +45,7 @@ class FakeServices:
     """Speaks just enough of Sarvam's and Twilio's protocols."""
 
     pause_bytes = 1600  # 100 ms, to keep the tests quick
+    speak_rate = "8000"
 
     def __init__(self, heard, replies, tts_chunks=10, decisions=()):
         self.decisions, self.judged = decisions if callable(decisions) else list(decisions), []
@@ -101,7 +103,7 @@ class FakeServices:
                 if message["type"] == "config":
                     language = message["data"]["target_language_code"]
                     voice = message["data"]["speaker"]
-                    assert message["data"]["speech_sample_rate"] == "8000"
+                    assert message["data"]["speech_sample_rate"] == self.speak_rate
                 elif message["type"] == "text":
                     self.voices.append(voice)
                     self.said.append((language, message["data"]["text"].strip()))
@@ -224,12 +226,11 @@ def settings(monkeypatch, tmp_path):
     monkeypatch.setattr(config, "TWILIO_AUTH_TOKEN", "test-token")
     monkeypatch.setattr(call, "CALLS_DIR", tmp_path)
     monkeypatch.setattr(cases, "CASES_DIR", tmp_path / "cases")
+    monkeypatch.setattr(switch, "STATE", tmp_path / "switch.json")
+    switch.turn(True)
 
 
-async def with_call(monkeypatch, services, conversation, path="/chat"):
-    fake, fake_task, fake_port = await serve(services.app)
-    ours, our_task, port = await serve(server.app)
-
+def use_stand_ins(monkeypatch, fake_port):
     def aimed_at(cls, **where):
         return type(cls.__name__, (cls,), {"__init__": lambda self, **kw: cls.__init__(self, **where, **kw)})
 
@@ -245,6 +246,12 @@ async def with_call(monkeypatch, services, conversation, path="/chat"):
     monkeypatch.setattr(
         call, "TwilioFrameSerializer", partial(call.TwilioFrameSerializer, base_url=f"http://{base}")
     )
+
+
+async def with_call(monkeypatch, services, conversation, path="/chat"):
+    fake, fake_task, fake_port = await serve(services.app)
+    ours, our_task, port = await serve(server.app)
+    use_stand_ins(monkeypatch, fake_port)
 
     try:
         status, twiml = await post_voice(port, signed(path), path)

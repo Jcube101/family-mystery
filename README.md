@@ -18,6 +18,9 @@ you talk over it, and typically replies in about 1.2 seconds.
 **Built, not tried on a real call yet:** the story call itself, and playing a case: three characters, each
 with their own voice, who open up when asked the right question.
 
+**New, not tried with the real voices yet:** a web page where anyone can play the fictional case from their
+browser, and a switch that opens and closes every line.
+
 ## How a call works
 
 ```
@@ -41,6 +44,9 @@ If you talk over the AI, it stops and listens.
 | `example/` | A fictional case that is ready to play. Its ending is in there too, so no peeking. |
 | `languages.py` | Picks the voice's language from the script of each sentence |
 | `digits.py` | Finds a case code in speech, in English, Tamil and Hindi |
+| `web/` | The page: a 3D tiffin carrier whose boxes are the suspects, and the browser's end of a call |
+| `browser.py` | Our end of a browser call: raw sound both ways, plus captions and clues |
+| `switch.py` | Opens and closes every line |
 | `phone.py` | Points your Twilio number at the app, or has it call you |
 | `check.py` | Tests your keys and the voice without a phone call |
 
@@ -61,8 +67,9 @@ You need Python 3.12, a Sarvam API key, a Twilio number on a paid account, and
    ```powershell
    .venv\Scripts\python check.py
    ```
-3. Start the app and leave it running:
+3. Open the lines, which start closed, then start the app and leave it running:
    ```powershell
+   .venv\Scripts\python switch.py on
    .venv\Scripts\python server.py
    ```
 4. In a second window, open it to the internet and leave that running too:
@@ -126,7 +133,27 @@ Use a made-up story while testing. Leave `server.py` and ngrok running, as above
    ```
    Say a character's name to talk to them. They answer in the language you use.
 
+5. Or open http://localhost:8026 and play 1210 from your browser. No phone needed.
+
 On a Mac or Linux, use `python3 -m venv .venv`, `.venv/bin/python` and `cp`.
+
+## Open and close the lines
+
+Every call spends Sarvam credit, and phone calls spend Twilio credit too. Close the lines when you aren't using them:
+
+```powershell
+.venv\Scripts\python switch.py off
+```
+
+`on` opens them again, and `status` tells you which it is. No restart is needed. While they are closed:
+
+- nobody can start a call by phone or browser, and calls in progress end within a few seconds
+- people who ring get a busy tone, which Twilio doesn't charge for
+- `phone.py` won't ring anyone
+- the web page stays up and says the lines are closed
+
+To do it from your phone, set `SWITCH_PASSWORD` in `.env` to at least 12 characters, restart the app, and open
+`/switch` on your address. It keeps you signed in for 30 days.
 
 ## Keep it running
 
@@ -141,7 +168,8 @@ curl http://127.0.0.1:8026/health
 ```
 
 The app listens on that machine only. Put a tunnel in front of it and let through only `/voice`, `/ws`,
-`/chat`, `/story`, `/approve` and `/play`. Don't add a login page in front of them: Twilio can't sign in,
+`/chat`, `/story`, `/approve` and `/play`, plus `/`, `/web/`, `/lines`, `/talk`, `/browser` and `/switch` for the
+web page. Don't add a login page in front of them: Twilio can't sign in,
 and the app checks Twilio's signature itself. Then run `phone.py point` with the new address.
 
 ## Privacy
@@ -153,9 +181,11 @@ and the app checks Twilio's signature itself. Then run `phone.py point` with the
   to `cases/`, which Git also ignores.
 - Anyone who rings and gives an approved case's four-digit code can play it. A call ends after three wrong
   codes, but codes can still be guessed, so don't approve a story you wouldn't want a stranger to hear.
+- The web page can play only the fictional case, 1210. It shows your Twilio number while the lines are open,
+  unless you set `SHOW_NUMBER=no`.
 - A case stays closed until its storyteller says yes to it on an approval call.
 - The server window doesn't show what callers say unless you set `LOG_LEVEL=DEBUG`.
-- Audio and text pass through Twilio and Sarvam to make the call work.
+- Audio and text pass through Sarvam to make a call work, and through Twilio on a phone call.
 - No real family stories, recordings or names belong in this repo.
 
 ## Tests

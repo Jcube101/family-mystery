@@ -10,7 +10,10 @@ python phone.py play https://your-address.ngrok-free.app +919800000000 1210 --la
 
 import argparse
 import asyncio
+import json
+from urllib.error import URLError
 from urllib.parse import urlencode, urlsplit
+from urllib.request import Request, urlopen
 
 from twilio.base.exceptions import TwilioRestException
 from twilio.rest import Client
@@ -40,6 +43,18 @@ def point(client: Client, address: str) -> None:
 def ring(client: Client, to: str, url: str) -> None:
     client.calls.create(to=to, from_=config.TWILIO_NUMBER, url=url)
     print("Calling now. Pick up.")
+
+
+def check_lines(address: str) -> None:
+    """Stop before ringing anyone if the app would only hang up on them."""
+    request = Request(app_url(address, "lines"), headers={"User-Agent": "family-mystery"})
+    try:
+        with urlopen(request, timeout=15) as reply:
+            is_open = json.load(reply)["open"]
+    except (URLError, TimeoutError, ValueError, KeyError) as error:
+        raise SystemExit(f"The app doesn't answer at that address, so nobody was rung: {error}")
+    if not is_open:
+        raise SystemExit("The lines are closed, so nobody was rung. Open them first: python switch.py on")
 
 
 def main() -> None:
@@ -76,6 +91,8 @@ def main() -> None:
             raise SystemExit(f"Its storyteller hasn't approved this case: {cases.describe(case)}")
 
     config.require("TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_NUMBER")
+    if args.command != "point":
+        check_lines(args.address)
     client = Client(config.TWILIO_ACCOUNT_SID, config.TWILIO_AUTH_TOKEN)
     try:
         if args.command == "point":

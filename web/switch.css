@@ -1,0 +1,16 @@
+@import "style.css";
+body{--bg:var(--night);--fg:var(--enamel);display:grid;place-items:center;padding:1.5rem}
+main{width:min(100%,26rem);display:grid;gap:1.4rem}
+h1{display:block;font-size:3.4rem;font-stretch:86%;line-height:.92}
+.signal{display:flex;flex-direction:column;gap:.7rem;background:#000;border-radius:3rem;padding:.8rem;width:fit-content}
+.signal i{width:4.4rem;height:4.4rem;border-radius:50%;background:#26222b}
+.open .signal i:last-child{background:var(--go);box-shadow:0 0 3rem #1fbf6b88}
+.closed .signal i:first-child{background:var(--stop);box-shadow:0 0 3rem #e5392b88}
+form{display:grid;gap:1rem}
+button{font:inherit;font-weight:700;font-size:1.35rem;border:0;border-radius:4px;padding:1.3rem 1rem 1.2rem;width:100%;cursor:pointer;background:var(--yellow);color:var(--ink)}
+.open button{background:#c62c20;color:#fff}
+input{font:inherit;font-size:1.2rem;width:100%;padding:.9rem 1rem;border:2px solid #fff8e488;border-radius:4px;background:none;color:inherit}
+label{cursor:auto;display:grid;gap:.5rem;font-weight:600}
+label input{position:static;opacity:1}
+.problem:empty{display:none}
+.problem{color:var(--yellow);font-weight:600}
