@@ -31,14 +31,14 @@
   - [ ] the read-back sounds right in Tamil
 - A fluent speaker checks the fixed Tamil and Hindi lines in `hosts.py`
 - The storyteller can ask for changes
-- Always-on home for the app, off the laptop: moved on 2026-12-26, not tried on a real call there yet
+- Always-on home for the app, off the laptop: moved on 2026-12-26, and a real call worked there
 
 ## 3. Characters who keep a secret 🚧
 
 - Built and tested with stand-ins: all of the list below
 - **Done when,** on a real call:
   - [x] a caller gives a code, spoken or keyed in, and the case starts
-  - [ ] the same with the app off the laptop
+  - [x] the same with the app off the laptop
   - [ ] three voices are easy to tell apart, and sound natural in Tamil
   - [ ] saying a name switches to that character
   - [ ] fair questions open clues, and vague ones don't
@@ -70,7 +70,7 @@
 
 ## Changelog
 
-- **2026-12-26:** The app now runs on an always-on Raspberry Pi 5. All tests pass on it.
+- **2026-12-26:** The app now runs on an always-on Raspberry Pi 5. All tests pass on it, and a real call worked.
 - **2026-12-26:** Added a service file for running off the laptop. Callers' words no longer go to the server log.
 - **2026-12-26:** Case codes worked on a real call, both spoken and keyed in.
 - **2026-12-25:** Ring the number and give a case code, by voice or keypad, to play.
