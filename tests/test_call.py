@@ -49,7 +49,7 @@ class FakeServices:
         self.decisions, self.judged = decisions if callable(decisions) else list(decisions), []
         self.heard, self.replies, self.tts_chunks = list(heard), list(replies), tts_chunks
         self.stt_query, self.prompts, self.said, self.hangups = {}, [], [], []
-        self.voices = []
+        self.voices, self.updates = [], []
         self.app = FastAPI()
         self.app.websocket("/stt")(self.stt)
         self.app.websocket("/tts")(self.tts)
@@ -65,6 +65,8 @@ class FakeServices:
         try:
             while True:
                 message = await ws.receive_json()
+                if message["event"] == "config.update":
+                    self.updates.append(message)
                 if message["event"] == "end":
                     await ws.send_json({"event": "session.end"})
                 if message["event"] != "audio_input":
@@ -171,6 +173,11 @@ class Caller:
             self.audio += event == "media"
             self.cleared += event == "clear"
 
+    async def press(self, keys):
+        for key in keys:
+            event = {"event": "dtmf", "streamSid": "MZ1", "dtmf": {"track": "inbound_track", "digit": key}}
+            await self.ws.send(json.dumps(event))
+
     async def say_something(self):
         self.talking = True
         await asyncio.sleep(0.4)
@@ -192,7 +199,7 @@ async def serve(app):
     return web, task, web.servers[0].sockets[0].getsockname()[1]
 
 
-async def post_voice(port, signature, path="/voice"):
+async def post_voice(port, signature, path="/chat"):
     import aiohttp
 
     async with aiohttp.ClientSession() as session:
@@ -204,7 +211,7 @@ async def post_voice(port, signature, path="/voice"):
             return response.status, await response.text()
 
 
-def signed(path="/voice"):
+def signed(path="/chat"):
     return RequestValidator(config.TWILIO_AUTH_TOKEN).compute_signature(
         f"https://{HOST}{path}", FORM
     )
@@ -219,7 +226,7 @@ def settings(monkeypatch, tmp_path):
     monkeypatch.setattr(cases, "CASES_DIR", tmp_path / "cases")
 
 
-async def with_call(monkeypatch, services, conversation, path="/voice"):
+async def with_call(monkeypatch, services, conversation, path="/chat"):
     fake, fake_task, fake_port = await serve(services.app)
     ours, our_task, port = await serve(server.app)
 
@@ -475,7 +482,7 @@ def test_playing_a_case(monkeypatch):
     """A question opens a clue in the character's own voice, and a spoiler is swapped out."""
     shutil.copytree(Path(play.__file__).parent / "example", cases.CASES_DIR / "1210")
     names = ["Murugan", "Meenakshi Akka", "Selvam"]
-    stage = {"voices": dict(zip(names, ["v1", "v2", "v3"])), "openings": {"en-IN": "I'm an AI. A mystery."}}
+    stage = {"voices": dict(zip(names, ["v1", "v2", "v3"])), "scenes": {"en-IN": "A mystery."}}
     cases.write_json(cases.CASES_DIR / "1210" / "stage.json", stage)
 
     def judge(body):
@@ -508,3 +515,72 @@ def test_playing_a_case(monkeypatch):
     assert services.voices[0] == config.TTS_VOICE and set(services.voices[1:]) == {"v1"}
     spoken = " ".join(text for _, text in services.said)
     assert "another man was there" in spoken and "ask Paati" in spoken and "college" not in spoken
+
+
+def add_example():
+    shutil.copytree(Path(play.__file__).parent / "example", cases.CASES_DIR / "1210")
+    stage = {"voices": {"Murugan": "v1"}, "scenes": {"en-IN": "The curtain rises."}}
+    cases.write_json(cases.CASES_DIR / "1210" / "stage.json", stage)
+
+
+def nobody_new(body):
+    return {
+        name: {"probabilities": {o: float(o == "Murugan") for o in q["criteria"]}}
+        if q["type"] == "choice"
+        else {"noul": 0.0}
+        for name, q in body["questions"].items()
+    }
+
+
+@pytest.mark.parametrize("keyed", [True, False])
+def test_ringing_in_with_a_code(monkeypatch, keyed):
+    add_example()
+    question = ("Murugan, hello there.", "en-IN")
+    services = FakeServices(
+        heard=[question] if keyed else [("My code is twelve", "en-IN"), ("one zero.", "en-IN"), question],
+        replies=["Hello to you."],
+        decisions=nobody_new,
+        tts_chunks=5,
+    )
+
+    async def conversation(caller):
+        await until(lambda: caller.audio >= 10, "the greeting")
+        await asyncio.sleep(1)
+        if keyed:
+            await caller.press("1210")
+        else:
+            await caller.say_something()
+            await until(lambda: "Go on." in services.said[-1][1], "a nudge")
+            await asyncio.sleep(1)
+            await caller.say_something()
+        await until(lambda: "curtain" in services.said[-1][1], "the scene")
+        await asyncio.sleep(1.5)
+        await caller.say_something()
+        await until(lambda: services.voices[-1] == "v1", "a character to answer")
+
+    asyncio.run(with_call(monkeypatch, services, conversation, "/voice"))
+    assert "I'm an AI" in services.said[0][1]
+    assert "Selvam" in str(services.updates[0]["keyterms"])
+    assert len(services.prompts) == 1
+
+
+def test_three_wrong_codes_end_the_call(monkeypatch):
+    draft_case()  # not approved, so it must look the same as a code that doesn't exist
+    services = FakeServices(heard=[("1210", "en-IN"), ("Um.", "en-IN")], replies=[], tts_chunks=5)
+
+    async def conversation(caller):
+        await until(lambda: caller.audio >= 10, "the greeting")
+        await asyncio.sleep(1)
+        await caller.press("9999")
+        await until(lambda: "can't find a mystery" in services.said[-1][1], "a no")
+        await asyncio.sleep(1)
+        for _ in range(2):
+            heard = len(services.said)
+            await caller.say_something()
+            await until(lambda: len(services.said) > heard, "an answer")
+            await asyncio.sleep(1)
+        await until(lambda: services.hangups, "the hang-up")
+
+    asyncio.run(with_call(monkeypatch, services, conversation, "/voice"))
+    assert "Goodbye" in " ".join(text for _, text in services.said)
+    assert not services.prompts

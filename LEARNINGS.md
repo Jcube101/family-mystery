@@ -28,6 +28,9 @@ Decisions with their reasons, and surprises worth not repeating.
 - **Each character gets only their own part of the conversation,** so they can't repeat another's clue.
 - **A line that can't be checked isn't spoken.** That costs a dull answer now and then, not a spoiler.
 
+- **Keypad and voice both work for the code,** because digits are easy to mishear on a phone line. Keys
+  arrive inside Twilio's audio stream, so no extra Twilio step is needed.
+
 ## Surprises
 
 - **Prism kept callers with the character they wanted to leave.** "I want to talk to Joe", said to the

@@ -25,7 +25,7 @@ These are Job's calls. Don't change them without asking.
 
 ## The code
 
-- `server.py`: answers Twilio. `/voice`, `/story`, `/approve` and `/play` check Twilio's signature and issue a one-time pass, and
+- `server.py`: answers Twilio. `/voice` (the front desk), `/chat`, `/story`, `/approve` and `/play` check Twilio's signature and issue a one-time pass, and
   `/ws` accepts only a stream carrying that pass. Don't add a way around either check.
 - `call.py`: the Pipecat pipeline for one call.
 - `hosts.py`: the host's words and the plan for each kind of call. Permission lines are fixed, not improvised.
@@ -34,6 +34,7 @@ These are Job's calls. Don't change them without asking.
 - `play.py`: the game, with no phone code in it. `Game` must never see `sealed.json`. The only code that
   opens it during a game is `cases.gives_away`, which returns yes or no.
 - `sarvam.py`: Prism decisions, case writing and translation.
+- `digits.py`: finds a spoken case code.
 - `languages.py`: picks the voice's language from a sentence's script.
 - `phone.py` and `check.py`: command-line helpers.
 - `config.py`: every setting. Nothing else reads the environment.

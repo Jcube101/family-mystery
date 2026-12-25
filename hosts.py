@@ -40,6 +40,14 @@ Go through these in order, one question at a time:
 # The Tamil and Hindi are AI-written and not yet checked by fluent speakers.
 LINES = {
     "en-IN": {
+        "hello": "Hello! I'm an AI radio host, and I keep a written record of this call.",
+        "code_ask": "If you have a mystery to solve, tell me its four-digit code, or press the keys.",
+        "code_example": "If you don't have one, try one, two, one, zero.",
+        "code_more": "Go on.",
+        "code_found": "Got it. One moment.",
+        "code_unknown": "I can't find a mystery with that code. Try it once more.",
+        "code_again": "Sorry, I didn't catch four digits. Say them slowly, or press the keys.",
+        "code_bye": "I still can't find it. Please check the code with your family, and ring me again. Goodbye!",
         "story": "Hello! I'm an AI radio host, not a person. I'd love to hear a true story from your "
         "life, and turn it into a mystery for your family to play. To do that, I need to record "
         "your words in writing. Is that all right with you?",
@@ -53,6 +61,12 @@ LINES = {
         "approve_no": "That's fine. I'll keep it closed, and nobody can play it. Goodbye, and take care.",
     },
     "ta-IN": {
+        "hello": "வணக்கம்! நான் ஒரு AI radio host. இந்த call எழுத்துல பதிவாகுது.",
+        "code_more": "சொல்லுங்க.",
+        "code_found": "கிடைச்சிருச்சு. ஒரு நிமிஷம்.",
+        "code_unknown": "அந்த code-ல எந்தக் கதையும் இல்ல. இன்னொரு தடவை சொல்லுங்க.",
+        "code_again": "மன்னிக்கணும், நாலு எண்ணும் சரியா கேக்கல. மெதுவா சொல்லுங்க, இல்ல phone-ல அழுத்துங்க.",
+        "code_bye": "இன்னும் கிடைக்கல. உங்க குடும்பத்துகிட்ட code-ஐ சரிபார்த்துட்டு மறுபடி கூப்பிடுங்க. வணக்கம்!",
         "story": "வணக்கம்! நான் ஒரு AI radio host, மனிதர் இல்ல. உங்க வாழ்க்கையில நடந்த ஒரு உண்மைக் கதையைக் "
         "கேட்க ஆசையா இருக்கு. அதை உங்க குடும்பம் விளையாடற ஒரு மர்மக் கதையா மாத்துவேன். அதுக்கு நீங்க "
         "சொல்றதை எழுத்துல பதிவு பண்ணணும். உங்களுக்குச் சம்மதமா?",
@@ -66,6 +80,12 @@ LINES = {
         "approve_no": "சரிங்க. இதை மூடியே வைக்கிறேன், யாரும் விளையாட முடியாது. வணக்கம், உடம்பைப் பாத்துக்கோங்க.",
     },
     "hi-IN": {
+        "hello": "नमस्ते! मैं एक AI radio host हूँ। यह call लिखकर रखी जा रही है।",
+        "code_more": "आगे बोलिए।",
+        "code_found": "मिल गया। एक पल रुकिए।",
+        "code_unknown": "इस code की कोई कहानी नहीं मिली। एक बार फिर बताइए।",
+        "code_again": "माफ़ कीजिए, चारों अंक समझ नहीं आए। धीरे से बोलिए, या phone पर दबाइए।",
+        "code_bye": "अब भी नहीं मिला। अपने परिवार से code पूछकर फिर call कीजिए। नमस्ते!",
         "story": "नमस्ते! मैं एक AI radio host हूँ, इंसान नहीं। मैं आपकी ज़िंदगी की एक सच्ची कहानी सुनना चाहती हूँ, "
         "और उसे आपके परिवार के खेलने के लिए एक रहस्य बनाऊँगी। इसके लिए मुझे आपकी बातें लिखकर रखनी होंगी। क्या यह ठीक है?",
         "story_again": "माफ़ कीजिए, मैं पक्का करना चाहती हूँ। क्या मैं आपकी बातें लिखकर रख सकती हूँ? हाँ या नहीं कहिए।",
@@ -100,7 +120,8 @@ class Host:
     permission: Permission | None = None
     save_after_yes: bool = False  # keep nothing until permission is given
     makes_case: bool = False
-    game: play.Game | None = None  # the characters of a case, if this call plays one
+    asks_code: bool = False
+    game: play.Game | None = None  # the characters of a case, once one is being played
 
 
 def chat() -> Host:
@@ -145,10 +166,19 @@ def approval(code: str) -> Host:
     )
 
 
-def play_case(code: str, language: str) -> Host:
-    case, stage = play.load(code, language)
-    return Host(
-        greeting=stage["openings"][language],
-        minutes=20,
-        game=play.Game(case, stage, SPEAKING),
-    )
+def front_desk() -> Host:
+    """Whoever rings the number. They play a case by giving its code."""
+    lines = LINES["en-IN"]
+    greeting = f"{lines['hello']} {lines['code_ask']}"
+    try:
+        if cases.load("1210")["status"] == "approved":
+            greeting += f" {lines['code_example']}"
+    except KeyError:
+        pass
+    return Host(greeting=greeting, minutes=20, asks_code=True)
+
+
+async def play_case(code: str, language: str) -> Host:
+    game, scene = await play.begin(code, language, SPEAKING)
+    hello = LINES.get(language, LINES["en-IN"])["hello"]
+    return Host(greeting=f"{hello} {scene}", minutes=20, game=game)

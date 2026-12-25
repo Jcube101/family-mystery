@@ -106,6 +106,11 @@ class Game:
     def names(self) -> list[str]:
         return [character["name"] for character in self.case["characters"]]
 
+    @property
+    def keyterms(self) -> list[str]:
+        """Names for Sarvam to listen out for."""
+        return [*self.names, self.case["storyteller"]]
+
     async def next_line(self, messages: list[dict]) -> list[dict]:
         """Decide who answers the caller's latest words, and return what to ask the model."""
         start = len(messages)
@@ -212,9 +217,9 @@ class Game:
 
 
 def opening(case: dict) -> str:
+    """The scene and the cast. The host has already said that it is an AI."""
     people = [f"{c['name']}, {c['role'][0].lower()}{c['role'][1:]}" for c in case["characters"]]
     return (
-        "Hello! I'm an AI radio host, and I keep a written record of this call. "
         f"Tonight's mystery is called {case['title']}. {case['scene']} {case['question']} "
         f"You can question {'; '.join(people[:-1])}; and {people[-1]}. They are AI voices too. "
         f"Say a name to switch. Only {case['storyteller']} knows how it ends. Who would you like to talk to first?"
@@ -245,26 +250,24 @@ async def prepare(code: str, language: str) -> dict:
     """Cast the voices and write the opening, once. Kept in stage.json, which is safe to edit."""
     case = cases.load(code)
     path = cases.CASES_DIR / code / "stage.json"
-    stage = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"openings": {}}
+    stage = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    stage.setdefault("scenes", {})
     if "voices" not in stage:
         stage["voices"] = await cast(case)
-    if language not in stage["openings"]:
+    if language not in stage["scenes"]:
         text = opening(case)
-        stage["openings"][language] = text if language == "en-IN" else await sarvam.translate(text, language)
+        stage["scenes"][language] = text if language == "en-IN" else await sarvam.translate(text, language)
     cases.write_json(path, stage)
     return stage
 
 
-def load(code: str, language: str) -> tuple[dict, dict]:
-    """An approved case and how to stage it."""
+async def begin(code: str, language: str, speaking: str) -> tuple[Game, str]:
+    """An approved case, ready to play, and the words that open it."""
     case = cases.load(code)
-    path = cases.CASES_DIR / code / "stage.json"
-    if case["status"] != "approved" or not path.exists():
+    if case["status"] != "approved":
         raise KeyError(code)
-    stage = json.loads(path.read_text(encoding="utf-8"))
-    if language not in stage["openings"]:
-        raise KeyError(language)
-    return case, stage
+    stage = await prepare(code, language)
+    return Game(case, stage, speaking), stage["scenes"][language]
 
 
 async def rehearse(code: str, language: str) -> None:
@@ -279,7 +282,7 @@ async def rehearse(code: str, language: str) -> None:
         base_url=f"{config.SARVAM_URL}/v1",
         default_headers={"api-subscription-key": config.SARVAM_API_KEY},
     )
-    messages = [{"role": "assistant", "content": stage["openings"][language]}]
+    messages = [{"role": "assistant", "content": stage["scenes"][language]}]
     print(f"\n{messages[0]['content']}\n\nType what you'd say, or nothing to stop.")
     while said := (await asyncio.to_thread(input, "\nYou: ")).strip():
         messages.append({"role": "user", "content": said})

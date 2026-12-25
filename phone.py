@@ -2,6 +2,7 @@
 
 python phone.py point https://your-address.ngrok-free.app
 python phone.py call https://your-address.ngrok-free.app +919800000000
+python phone.py chat https://your-address.ngrok-free.app +919800000000
 python phone.py story https://your-address.ngrok-free.app +919800000000 --language ta-IN
 python phone.py approve https://your-address.ngrok-free.app +919800000000 1210
 python phone.py play https://your-address.ngrok-free.app +919800000000 1210 --language ta-IN
@@ -46,7 +47,8 @@ def main() -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     for name, summary in (
         ("point", "send calls to your number to this app"),
-        ("call", "ring someone for a chat"),
+        ("call", "ring someone as if they had rung your number"),
+        ("chat", "ring someone for a plain chat, to test the line"),
         ("story", "ring a storyteller and collect a story"),
         ("approve", "read a case to its storyteller and ask if it may be played"),
         ("play", "ring someone to play an approved case"),
@@ -80,6 +82,8 @@ def main() -> None:
             point(client, args.address)
         elif args.command == "call":
             ring(client, args.to, app_url(args.address))
+        elif args.command == "chat":
+            ring(client, args.to, app_url(args.address, "chat"))
         elif args.command == "story":
             ring(client, args.to, app_url(args.address, "story", language=args.language))
         elif args.command == "approve":

@@ -65,7 +65,10 @@ have worked in English and Tamil. The roadmap lists what still needs trying on a
 
 ## The play call (built, not tried on a real call)
 
-1. Only an approved case can be played. For now the app rings the player.
+1. Whoever rings the number is asked for a four-digit code, spoken or keyed in. Digits may come over
+   several turns, in English, Tamil or Hindi. Saying it in Tamil or Hindi gets the scene in that language.
+   After three misses the host says goodbye. The app can also ring a player straight into a case.
+   Only an approved case can be played, and an unapproved one sounds the same as a wrong code.
 2. The host sets the scene and names three characters. Each has their own voice.
 3. The caller questions one character at a time and says a name to switch. Prism decides who they mean.
 4. The right question, put to the right character, opens a clue. Characters say they don't remember
@@ -73,7 +76,6 @@ have worked in English and Tamil. The roadmap lists what still needs trying on a
 5. When the caller offers a theory or asks for the ending, the host answers. The host never says if a
    theory is right, and sends them to the storyteller.
 6. A character remembers only their own part of the conversation.
-- **Planned:** ring the number and say a case code.
 
 ## Keeping the ending secret (built)
 

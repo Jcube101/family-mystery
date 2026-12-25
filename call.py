@@ -12,10 +12,12 @@ from pipecat.frames.frames import (
     EndFrame,
     EndWorkerFrame,
     Frame,
+    InputDTMFFrame,
     LLMContextFrame,
     LLMFullResponseEndFrame,
     LLMFullResponseStartFrame,
     LLMTextFrame,
+    STTUpdateSettingsFrame,
     TranscriptionFrame,
     TTSSpeakFrame,
 )
@@ -40,11 +42,14 @@ from pipecat.transports.websocket.fastapi import (
 from pipecat.turns.user_mute import BaseUserMuteStrategy, MuteUntilFirstBotCompleteUserMuteStrategy
 from pipecat.workers.runner import WorkerRunner
 
+import cases
 import config
+import hosts
+import play
 import sarvam
+from digits import digits_in
 from hosts import Host, Permission
 from languages import language_of, with_language_note
-from play import Game
 
 # How sure Prism must be that the caller said yes, or no, before we act on it.
 SURE = 0.8
@@ -187,10 +192,88 @@ class Gate(FrameProcessor):
         await self.push_frame(EndWorkerFrame())  # hangs up once the line has been said
 
 
+class CodeDesk(FrameProcessor):
+    """Stands between the caller and the AI until they give the code of a case, by voice or keypad."""
+
+    def __init__(self, host: Host):
+        super().__init__()
+        self._host = host
+        self._said = self._pressed = ""
+        self._tries = 0
+        self._state = "asking"
+
+    @property
+    def closed(self) -> bool:
+        return self._state == "closed"
+
+    async def process_frame(self, frame: Frame, direction: FrameDirection):
+        await super().process_frame(frame, direction)
+        if self._state == "open":
+            await self.push_frame(frame, direction)
+        elif isinstance(frame, InputDTMFFrame):
+            if self._state == "asking" and frame.button.value.isdigit():
+                self._pressed += frame.button.value
+                if len(self._pressed) == 4:
+                    code, self._pressed = self._pressed, ""
+                    await self._try(code, "en-IN")
+        elif not isinstance(frame, LLMContextFrame):
+            await self.push_frame(frame, direction)
+        elif self._state == "asking":
+            await self._listen(frame.context.get_messages()[-1]["content"])
+
+    async def _listen(self, text: str):
+        language = str(language_of(text))
+        digits = digits_in(text)
+        # People pause between digits, so one code can take several turns.
+        self._said = digits if len(digits) >= 4 else self._said + digits
+        if len(self._said) == 4:
+            code, self._said = self._said, ""
+            await self._try(code, language)
+        elif digits and len(self._said) < 4:
+            await self._say("code_more", language)
+        else:
+            self._said = ""
+            await self._miss("code_again", language)
+
+    async def _try(self, code: str, language: str):
+        self._state = "looking"
+        try:
+            if cases.load(code)["status"] != "approved":
+                raise KeyError(code)
+            await self._say("code_found", language)
+            self._host.game, scene = await play.begin(code, language, hosts.SPEAKING)
+        except KeyError:
+            self._state = "asking"
+            await self._miss("code_unknown", language)
+        except Exception as error:
+            logger.error(f"Couldn't open case {code}: {error!r}")
+            self._state = "asking"
+            await self._miss("code_unknown", language)
+        else:
+            self._state = "open"
+            names = STTUpdateSettingsFrame(
+                delta=SarvamRealtimeSTTService.Settings(keyterms=self._host.game.keyterms)
+            )
+            await self.push_frame(names, FrameDirection.UPSTREAM)
+            await self.push_frame(TTSSpeakFrame(scene))
+
+    async def _miss(self, line: str, language: str):
+        self._tries += 1
+        if self._tries < TRIES:
+            await self._say(line, language)
+        else:
+            self._state = "closed"
+            await self._say("code_bye", language)
+            await self.push_frame(EndWorkerFrame())
+
+    async def _say(self, line: str, language: str):
+        await self.push_frame(TTSSpeakFrame(hosts.LINES.get(language, hosts.LINES["en-IN"])[line]))
+
+
 class MuteOnceClosed(BaseUserMuteStrategy):
     """Stops the caller talking over the goodbye, which would lose it."""
 
-    def __init__(self, gate: Gate):
+    def __init__(self, gate: Gate | CodeDesk):
         super().__init__()
         self._gate = gate
 
@@ -238,20 +321,22 @@ class Prompter(FrameProcessor):
 class Censor(FrameProcessor):
     """Holds each reply until it has been checked against the sealed ending."""
 
-    def __init__(self, game: Game):
+    def __init__(self, host: Host):
         super().__init__()
-        self._game = game
+        self._host = host
         self._line = ""
 
     async def process_frame(self, frame: Frame, direction: FrameDirection):
         await super().process_frame(frame, direction)
-        if isinstance(frame, LLMTextFrame):
+        if not self._host.game:
+            pass
+        elif isinstance(frame, LLMTextFrame):
             self._line += frame.text
             return
-        if isinstance(frame, LLMFullResponseStartFrame):
+        elif isinstance(frame, LLMFullResponseStartFrame):
             self._line = ""
         elif isinstance(frame, LLMFullResponseEndFrame) and self._line.strip():
-            await self.push_frame(LLMTextFrame(await self._game.safe(self._line)))
+            await self.push_frame(LLMTextFrame(await self._host.game.safe(self._line)))
         await self.push_frame(frame, direction)
 
 
@@ -297,8 +382,8 @@ async def run_call(websocket: WebSocket, stream_sid: str, call_sid: str, host: H
     # The caller always hears that this is an AI and that we keep a record.
     mutes = [MuteUntilFirstBotCompleteUserMuteStrategy()]
     gates = []
-    if host.permission:
-        gate = Gate(host.permission, record)
+    if host.permission or host.asks_code:
+        gate = Gate(host.permission, record) if host.permission else CodeDesk(host)
         gates.append(gate)
         mutes.append(MuteOnceClosed(gate))
 
@@ -326,7 +411,7 @@ async def run_call(websocket: WebSocket, stream_sid: str, call_sid: str, host: H
     )
     delays = UserBotLatencyObserver()
     voice = make_voice()
-    names = [*host.game.names, host.game.case["storyteller"]] if host.game else []
+    names = host.game.keyterms if host.game else []
 
     worker = PipelineWorker(
         Pipeline(
@@ -340,7 +425,7 @@ async def run_call(websocket: WebSocket, stream_sid: str, call_sid: str, host: H
                 *gates,
                 Prompter(host, voice, record),
                 make_brain(),
-                *([Censor(host.game)] if host.game else []),
+                Censor(host),
                 voice,
                 transport.output(),
                 turns.assistant(),

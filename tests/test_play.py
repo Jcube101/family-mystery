@@ -107,15 +107,16 @@ def test_casting_gives_everyone_a_different_voice(monkeypatch):
     monkeypatch.setattr(sarvam, "decide", all_children)
     stage = asyncio.run(play.prepare("1210", "en-IN"))
     assert len(set(stage["voices"].values())) == 3
-    assert "Murugan, station porter" in stage["openings"]["en-IN"]
+    assert "Murugan, station porter" in stage["scenes"]["en-IN"]
 
 
 def test_only_approved_cases_play():
-    cases.write_json(cases.CASES_DIR / "1210" / "stage.json", {"voices": {}, "openings": {"en-IN": "Hi"}})
-    assert play.load("1210", "en-IN")
+    stage = {"voices": {}, "scenes": {"en-IN": "Hi"}}
+    cases.write_json(cases.CASES_DIR / "1210" / "stage.json", stage)
+    assert asyncio.run(play.begin("1210", "en-IN", ""))[1] == "Hi"
     cases.save("1210", {**cases.load("1210"), "status": "draft"})
     with pytest.raises(KeyError):
-        play.load("1210", "en-IN")
+        asyncio.run(play.begin("1210", "en-IN", ""))
 
 
 @pytest.mark.parametrize(

@@ -40,6 +40,7 @@ If you talk over the AI, it stops and listens.
 | `sarvam.py` | Sarvam's decisions (Prism), case writing (105B) and translation (Mayura) |
 | `example/` | A fictional case that is ready to play. Its ending is in there too, so no peeking. |
 | `languages.py` | Picks the voice's language from the script of each sentence |
+| `digits.py` | Finds a case code in speech, in English, Tamil and Hindi |
 | `phone.py` | Points your Twilio number at the app, or has it call you |
 | `check.py` | Tests your keys and the voice without a phone call |
 
@@ -72,9 +73,9 @@ You need Python 3.12, a Sarvam API key, a Twilio number on a paid account, and
    ```powershell
    .venv\Scripts\python phone.py point https://your-address.ngrok-free.app
    ```
-6. Ring your Twilio number. Or have it ring you, which avoids an international call:
+6. Have it ring you for a plain chat, to test the line:
    ```powershell
-   .venv\Scripts\python phone.py call https://your-address.ngrok-free.app +919800000000
+   .venv\Scripts\python phone.py chat https://your-address.ngrok-free.app +919800000000
    ```
    Calls to India must be allowed in Twilio's Voice geographic permissions.
 
@@ -114,7 +115,12 @@ Use a made-up story while testing. Leave `server.py` and ngrok running, as above
    ```powershell
    .venv\Scripts\python play.py 1210
    ```
-3. Have it ring someone. Add `--language ta-IN` for a Tamil opening:
+3. Ring your Twilio number and say the code, or press the keys. Calling a US number from India costs
+   you an international call, so to have it ring you instead:
+   ```powershell
+   .venv\Scripts\python phone.py call https://your-address.ngrok-free.app +919800000000
+   ```
+4. Or ring someone and go straight to a case. Add `--language ta-IN` for a Tamil opening:
    ```powershell
    .venv\Scripts\python phone.py play https://your-address.ngrok-free.app +919800000000 1210
    ```
@@ -129,6 +135,8 @@ On a Mac or Linux, use `python3 -m venv .venv`, `.venv/bin/python` and `cp`.
   the folder. Call audio isn't saved. Delete the files when you don't need them.
 - On a story call, nothing is saved until the caller clearly says yes. After that, the case and its ending go
   to `cases/`, which Git also ignores.
+- Anyone who rings and gives an approved case's four-digit code can play it. A call ends after three wrong
+  codes, but codes can still be guessed, so don't approve a story you wouldn't want a stranger to hear.
 - A case stays closed until its storyteller says yes to it on an approval call.
 - Audio and text pass through Twilio and Sarvam to make the call work.
 - No real family stories, recordings or names belong in this repo.
