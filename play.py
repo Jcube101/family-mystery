@@ -10,6 +10,7 @@ caller has already opened, and their own part of the conversation.
 import argparse
 import asyncio
 import json
+import re
 
 from loguru import logger
 
@@ -64,6 +65,28 @@ SAFE_LINES = {
 }
 
 
+def asked_for(said: str, names: list[str]) -> str | None:
+    """The character someone plainly calls or asks to talk to, or None if it isn't plain.
+
+    Prism alone kept people with the character they were trying to leave.
+    """
+    text = " ".join(re.sub(r"[^\w\s\u0900-\u0d7f]", " ", said.lower()).split())
+    for name in names:
+        # "Akka, ..." should find Meenakshi Akka, so any one word of the name will do.
+        called = f"(?:{'|'.join(re.escape(word) for word in [name.lower(), *name.lower().split()])})"
+        plain = (
+            rf"(?:(?:hello|hi|hey|ok|okay|the|and|now) )*{called}(?: please)?",  # just the name
+            rf"(?:hello|hi|hey) (?:the )?{called}\b.*",
+            rf"(?:.* )?(?<!you )(?:talk|speak|switch|go|get back)(?: back)? (?:to|with) (?:the )?{called}\b.*",
+            rf".*\b{called}\b.*(?:பேசணும்|பேசலாமா|बात कर).*",
+        )
+        if any(re.fullmatch(pattern, text) for pattern in plain):
+            return name
+        if re.match(rf"\s*{called}\s*,", said.lower()):
+            return name
+    return None
+
+
 class Game:
     """One play of a case. Knows nothing of phones or sound."""
 
@@ -112,8 +135,9 @@ class Game:
                 {"said": said, "talking_to": self.who, "they_last_said": before},
                 {
                     "who": sarvam.Choice(
-                        "Who is the caller speaking to in `said`? It is `talking_to`, unless they name or "
-                        "call someone else. Names may be misspelt or in another script.",
+                        "Who should answer `said`? If the caller calls someone by name, or asks to talk to or "
+                        "switch to someone, choose that person. If they only mention someone while asking "
+                        "a question, choose `talking_to`. Names may be misspelt or in another script.",
                         {**people, HOST: "The radio host, for help with the game or to finish it"},
                     ),
                     "theory": "Does `said` offer an explanation of what really happened, or ask to be told the ending?",
@@ -122,12 +146,14 @@ class Game:
                 timeout=2.5,
             )
         except Exception as error:
-            logger.warning(f"Couldn't judge what was said, so nothing changes: {error!r}")
-            self.speaker = self.who
+            logger.warning(f"Couldn't judge what was said, so no clue opens: {error!r}")
+            self.who = self.speaker = asked_for(said, self.names) or self.who
             return []
 
         name = max(odds["who"], key=odds["who"].get)
-        if odds["who"][name] >= ADDRESSED:
+        if called := asked_for(said, self.names):
+            self.who = called
+        elif odds["who"][name] >= ADDRESSED:
             self.who = name
         # The host takes a theory, and then the caller is back with whoever they were asking.
         self.speaker = HOST if odds["theory"] >= THEORY else self.who

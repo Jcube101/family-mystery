@@ -89,6 +89,7 @@ def test_a_case_that_still_leaks_stays_shut(monkeypatch, story):
 def test_a_case_with_the_wrong_cast_is_a_problem():
     assert cases.structure_problem(draft().case) is None
     assert cases.structure_problem(draft(characters=[]).case)
+    assert "storyteller" in cases.structure_problem(draft(storyteller="Raju").case)
 
 
 @pytest.mark.parametrize("code", ["../x", "", "0", "12/3"])

@@ -30,6 +30,8 @@ Decisions with their reasons, and surprises worth not repeating.
 
 ## Surprises
 
+- **Prism kept callers with the character they wanted to leave.** "I want to talk to Joe", said to the
+  professor, scored 0.93 for the professor. Plain requests are now matched by name, before Prism's view.
 - **Told to follow the caller's language, the AI still answered Hindi in Tamil.** Sarvam had heard the
   Hindi correctly, with full confidence. Each request now ends with a note naming the language.
 - **The leak check earned its place on the first real case:** the first draft scored 0.84 for stating the

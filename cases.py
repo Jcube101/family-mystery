@@ -55,7 +55,7 @@ class PublicCase(Strict):
     title: str
     question: str = Field(description="The one question the player has to answer")
     scene: str
-    storyteller: str = Field(description="What the family calls them, such as Paati")
+    storyteller: str = Field(description="What the family calls them, if they said. Otherwise: the storyteller")
     characters: list[Character]
     clues: list[Clue]
     invented: list[str] = Field(description="Every detail added that the storyteller didn't say")
@@ -81,7 +81,7 @@ Speech-to-text made this transcript, so read past obvious mishearings. Write in 
 - `sealed.answer` is what really happened. A clever child may work it out.
 - `sealed.heart` is the detail the storyteller said only they should tell. If they named none, choose the most moving one.
 - Nothing in `case` may state the answer. Nothing in `case` may state the heart, hint at it or lead to it.
-- Use exactly three characters who were in the story. Don't use the storyteller, or anyone the story paints as cruel or shameful.
+- Use exactly three characters who were in the story. The storyteller can't be one of them, under any name. Don't use anyone the story paints as cruel or shameful.
 - Give each character two memories, a wrong theory and two clues. Together the clues point towards the answer without giving it.
 - Stay close to what was told. Mark each clue "told" or "invented", and list every invented detail in `invented`.
 - Invent nothing that would embarrass a real person. No crime, illness or romance unless the storyteller told it.
@@ -112,6 +112,8 @@ def structure_problem(case: PublicCase) -> str | None:
     names = {character.name for character in case.characters}
     if len(case.characters) != 3 or len(names) != 3:
         return "There must be three characters with different names."
+    if any("storyteller" in name.lower() or name == case.storyteller for name in names):
+        return "The storyteller must not be one of the characters."
     if not all(clue.held_by in names for clue in case.clues):
         return "Every clue must be held by one of the three characters."
     if {clue.held_by for clue in case.clues} != names:

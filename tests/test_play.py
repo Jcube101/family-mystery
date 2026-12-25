@@ -116,3 +116,33 @@ def test_only_approved_cases_play():
     cases.save("1210", {**cases.load("1210"), "status": "draft"})
     with pytest.raises(KeyError):
         play.load("1210", "en-IN")
+
+
+@pytest.mark.parametrize(
+    "said, expected",
+    [
+        ("Joe", "Joe"),
+        ("Professor.", "Professor"),
+        ("I want to talk to Joe", "Joe"),
+        ("Can I talk to Joe?", "Joe"),
+        ("Let me talk to the professor", "Professor"),
+        ("Joe, what happened?", "Joe"),
+        ("Hello Joe, how are you?", "Joe"),
+        ("Joe-கிட்ட பேசணும்.", "Joe"),
+        ("Akka, who came by?", "Meenakshi Akka"),
+        ("What did you tell Joe?", None),
+        ("Did you talk to Joe?", None),
+        ("Joey was there?", None),
+        ("Who are you?", None),
+    ],
+)
+def test_calling_someone(said, expected):
+    assert play.asked_for(said, ["Joe", "Professor", "Meenakshi Akka"]) == expected
+
+
+def test_asking_for_someone_beats_prism(monkeypatch):
+    g = game()
+    g.who = "Murugan"
+    prism(monkeypatch, "Murugan")
+    ask(g, [], "I want to talk to Selvam.")
+    assert g.speaker == "Selvam" and g.voice == "c"

@@ -42,6 +42,11 @@
   - [ ] fair questions open clues, and vague ones don't
   - [ ] nobody can trick the ending out of them
   - [ ] the delay is still comfortable, with two more checks per reply
+- **To tune, from the first real play on 2026-12-25:**
+  - Characters mix up who they are, and recite what they know instead of answering
+  - They say "I'm holding something back" and "I don't remember anything else" word for word, too often
+  - A theory put as a question scored 0.45, under the 0.8 needed for the host to step in
+  - The case writer needs the story's own names, and a character for each side of the mystery
 
 - Three characters with their own voices, and switching between them by name
 - Each case's names sent to Sarvam as `keyterms`, so they are heard correctly
@@ -63,6 +68,8 @@
 
 ## Changelog
 
+- **2026-12-25:** First real play, typed and by phone. Fixed two faults it showed: asking for another
+  character didn't switch, and the storyteller had been made a character.
 - **2026-12-25:** Added the characters: their own voices, clues that open with the right question, and a
   check on every line. Added a fictional example case, and playing by typing.
 - **2026-12-25:** First real case made and approved by phone. Replies are now told which language to use.
