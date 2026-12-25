@@ -18,7 +18,7 @@ you talk over it, and typically replies in about 1.2 seconds.
 **Built, not tried on a real call yet:** the story call itself, and playing a case: three characters, each
 with their own voice, who open up when asked the right question.
 
-**New, not tried with the real voices yet:** a web page where anyone can play the fictional case from their
+**New, not yet played through by a person:** a web page where anyone can play the fictional case from their
 browser, and a switch that opens and closes every line.
 
 ## How a call works

@@ -77,7 +77,7 @@ have worked in English and Tamil. The roadmap lists what still needs trying on a
    theory is right, and sends them to the storyteller.
 6. A character remembers only their own part of the conversation.
 
-## Playing from the web page (built, tried in a real browser with stand-in voices only)
+## Playing from the web page (built, one scripted exchange tried live with the real voices)
 
 - The page at `/` explains the idea and plays one case, the fictional 1210. No other case can be reached from it.
 - The page says it is an AI that keeps a written record before the visitor starts, and the host says so again.

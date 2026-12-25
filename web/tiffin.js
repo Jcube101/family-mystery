@@ -242,7 +242,8 @@ export async function show(canvas) {
 
     // Wide screens put the words on the left. Tall ones put them underneath.
     const tall = width <= 800;
-    const distance = (tall ? 22.5 + 6 * ease(called) : 12.6) / pose.near;
+    // A squarish window gets a smaller carrier, so that it stays clear of the words.
+    const distance = (tall ? 22.5 + 6 * ease(called) : 12.6 * Math.max(1, 1.75 / camera.aspect)) / pose.near;
     const seen = 2 * distance * Math.tan((camera.fov * Math.PI) / 360);
     const aside = tall ? 0 : seen * camera.aspect * mix(0.255, 0.075, ease(called));
     const down = tall ? seen * mix(0.25, 0.27, ease(called)) : 0;
@@ -257,6 +258,7 @@ export async function show(canvas) {
   document.addEventListener("visibilitychange", wake);
   size();
 
+  canvas.classList.add("ready");
   return {
     scrollTo(value) { goal = value; wake(); },
     cover(yes) { hidden = yes; if (!yes) wake(); },
