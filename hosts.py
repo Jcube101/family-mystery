@@ -4,6 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 import cases
+import play
 
 SPEAKING = """- You can speak English, Tamil, Hindi, Bengali, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi and Odia.
 - Reply in the language of the caller's latest message, even if you spoke another one before. If they mix, mix naturally.
@@ -99,6 +100,7 @@ class Host:
     permission: Permission | None = None
     save_after_yes: bool = False  # keep nothing until permission is given
     makes_case: bool = False
+    game: play.Game | None = None  # the characters of a case, if this call plays one
 
 
 def chat() -> Host:
@@ -140,4 +142,13 @@ def approval(code: str) -> Host:
             yes=lines["approve_yes"],
             on_yes=lambda: cases.approve(code),
         ),
+    )
+
+
+def play_case(code: str, language: str) -> Host:
+    case, stage = play.load(code, language)
+    return Host(
+        greeting=stage["openings"][language],
+        minutes=20,
+        game=play.Game(case, stage, SPEAKING),
     )

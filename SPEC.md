@@ -20,11 +20,12 @@ have worked in English and Tamil. The roadmap lists what still needs trying on a
 
 - The caller's language is detected for each utterance. Mixed speech is written as spoken, with
   Tamil in Tamil script and English in Latin script.
-- The AI is told to reply in the language just used, or a natural mix, in any of the 11 languages
-  the voice speaks. A sudden, senseless change of language is treated as a mishearing.
+- Each request to the AI names the language to reply in, worked out from the script of the caller's
+  words. Fewer than three words don't change it, nor does a borrowed word or two.
+- The AI can reply in any of the 11 languages the voice speaks. A sudden, senseless change of language is treated as a mishearing.
 - The voice's language is set per sentence from its script. Any Indian script beats English, so a
   Tamil sentence with English words is spoken as Tamil.
-- **Planned:** one borrowed word or a one-word answer doesn't switch the conversation. If the voice
+- **Planned:** if the voice
   can't speak a caller's language, the host says so and offers English or Tamil.
 
 ## Security and privacy (built)
@@ -48,37 +49,42 @@ have worked in English and Tamil. The roadmap lists what still needs trying on a
 - An unclear answer is asked again. After three, or if Prism can't be reached, it counts as a no.
 - A no is final for that call: the host says goodbye and hangs up.
 
-## Making a case (built, not tried with the real models)
+## Making a case (built, tried once with the real models)
 
 - After a story call, the transcript becomes a title, a question, a scene, three characters and their clues.
 - Each clue is marked as told or invented, and every invented detail is listed.
 - Prism compares the case with the ending. If the case leaks it, the case is rewritten once. If it still
   leaks, it can't be approved.
 
-## The approval call (built, not tried on a real call)
+## The approval call (built, tried once on a real call)
 
 - The host reads the case to the storyteller in the language they mostly spoke, says the main invented
   details, and asks if the family may play it. The text is written without sight of the ending.
 - Only a clear yes marks the case approved. Anything else leaves it closed.
 - **Planned:** the storyteller can ask for a change on the call.
 
-## The play call (planned)
+## The play call (built, not tried on a real call)
 
-1. The caller gives a case code.
-2. A narrator sets the scene and names three characters, each with their own voice.
-3. The caller questions one character at a time and says a name to switch.
-4. The right question unlocks a clue. Characters say "I don't remember" rather than invent facts.
-5. When the caller offers a theory, nobody confirms or denies it. The host sends them to the
-   storyteller.
+1. Only an approved case can be played. For now the app rings the player.
+2. The host sets the scene and names three characters. Each has their own voice.
+3. The caller questions one character at a time and says a name to switch. Prism decides who they mean.
+4. The right question, put to the right character, opens a clue. Characters say they don't remember
+   rather than invent facts.
+5. When the caller offers a theory or asks for the ending, the host answers. The host never says if a
+   theory is right, and sends them to the storyteller.
+6. A character remembers only their own part of the conversation.
+- **Planned:** ring the number and say a case code.
 
-## Keeping the ending secret (partly built)
+## Keeping the ending secret (built)
 
-- **Built:** the ending is stored apart from the case. Characters must never be given it.
+- The ending is stored apart from the case, and no character or host is ever given it.
 - It has two parts: the *answer*, which a clever child may work out, and the *heart*, which no clue
   points to. Even a right guess leaves a reason to call.
-- Clues still held back stay out of a character's prompt until they are unlocked.
-- A separate check scores each reply against the ending and swaps a risky one for a safe line. It
-  is a backstop: the points above must hold without it.
+- Clues still held back stay out of a character's prompt until they are opened. The character knows
+  only that there is more to ask.
+- Prism compares every reply with the ending before it is spoken. A line that would spoil it, or that
+  can't be checked within 2.5 seconds, is swapped for a safe one. This is a backstop: the points above
+  must hold without it.
 
 ## Not included
 

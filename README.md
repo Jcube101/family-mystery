@@ -13,10 +13,10 @@ you talk over it, and typically replies in about 1.2 seconds.
 
 **Being improved:** Tamil and mixed speech are sometimes misheard.
 
-**Built, not tried on a real call yet:** a storyteller tells a story, the app turns it into a case, and
-the storyteller approves it.
+**Working:** the app turned a real call's transcript into a case, and its storyteller approved it by phone.
 
-**Not built yet:** the characters, and playing the mystery.
+**Built, not tried on a real call yet:** the story call itself, and playing a case: three characters, each
+with their own voice, who open up when asked the right question.
 
 ## How a call works
 
@@ -36,7 +36,9 @@ If you talk over the AI, it stops and listens.
 | `call.py` | One conversation, from hearing to speaking. Holds the gate that waits for a yes. |
 | `hosts.py` | What the host says on a chat, a story call and an approval call |
 | `cases.py` | Turns a story into a case, with its ending in a separate file |
-| `sarvam.py` | Sarvam's yes/no decisions (Prism) and case writing (105B) |
+| `play.py` | The characters: who answers, what they know, and which clues are open |
+| `sarvam.py` | Sarvam's decisions (Prism), case writing (105B) and translation (Mayura) |
+| `example/` | A fictional case that is ready to play. Its ending is in there too, so no peeking. |
 | `languages.py` | Picks the voice's language from the script of each sentence |
 | `phone.py` | Points your Twilio number at the app, or has it call you |
 | `check.py` | Tests your keys and the voice without a phone call |
@@ -98,6 +100,25 @@ Use a made-up story while testing. Leave `server.py` and ngrok running, as above
    ```powershell
    .venv\Scripts\python cases.py list
    ```
+
+## Play a case
+
+`python cases.py example` adds a fictional case, 1210. Or use an approved case of your own.
+
+1. Listen to the characters' voices. This saves a short clip of each in `calls/`:
+   ```powershell
+   .venv\Scripts\python check.py voices
+   ```
+   To change one, edit `CAST_VOICES` in `config.py`.
+2. Try a case by typing, without a phone call:
+   ```powershell
+   .venv\Scripts\python play.py 1210
+   ```
+3. Have it ring someone. Add `--language ta-IN` for a Tamil opening:
+   ```powershell
+   .venv\Scripts\python phone.py play https://your-address.ngrok-free.app +919800000000 1210
+   ```
+   Say a character's name to talk to them. They answer in the language you use.
 
 On a Mac or Linux, use `python3 -m venv .venv`, `.venv/bin/python` and `cp`.
 

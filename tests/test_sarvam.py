@@ -66,3 +66,9 @@ def test_write_gives_up(monkeypatch):
     answer_with(monkeypatch, *[said("Sorry")] * 3)
     with pytest.raises(RuntimeError):
         asyncio.run(sarvam.write(Pet, "Name it", "A cat"))
+
+
+def test_translate_splits_long_text(monkeypatch):
+    sent = answer_with(monkeypatch, *[(200, {"translated_text": "க."})] * 2)
+    assert asyncio.run(sarvam.translate("Word word word. " * 100, "ta-IN")) == "க. க."
+    assert all(path == "/translate" and len(body["input"]) <= 1000 for path, body in sent)

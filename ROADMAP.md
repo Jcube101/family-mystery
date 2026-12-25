@@ -18,7 +18,7 @@
   - [x] talking over the voice stops it, and it answers what you said
   - [ ] Tamil is understood reliably and answered in Tamil (works, with some mishearing)
   - [ ] Tamil and English mixed in one sentence is understood reliably (same)
-  - [ ] the reply follows a change of language, including a request for Hindi
+  - [ ] the reply follows a change of language, including to Hindi (it answered Hindi in Tamil; fixed, not retried)
 
 ## 2. Story in, case out 🚧
 
@@ -26,13 +26,22 @@
 - **Done when,** on real calls with a made-up story:
   - [ ] a yes starts the interview, and a no hangs up with nothing saved
   - [ ] the host lets a slow storyteller finish, and asks what only they should tell
-  - [ ] a case comes out that is worth playing and doesn't leak
-  - [ ] the read-back sounds right in Tamil, and a yes approves the case
+  - [x] a case comes out that is worth playing and doesn't leak (one so far; its first draft leaked and was rewritten)
+  - [x] a yes approves the case
+  - [ ] the read-back sounds right in Tamil
 - A fluent speaker checks the fixed Tamil and Hindi lines in `hosts.py`
 - The storyteller can ask for changes
 - Always-on home for the app, off the laptop
 
-## 3. Characters who keep a secret 📋
+## 3. Characters who keep a secret 🚧
+
+- Built and tested with stand-ins: all of the list below
+- **Done when,** on a real call:
+  - [ ] three voices are easy to tell apart, and sound natural in Tamil
+  - [ ] saying a name switches to that character
+  - [ ] fair questions open clues, and vague ones don't
+  - [ ] nobody can trick the ending out of them
+  - [ ] the delay is still comfortable, with two more checks per reply
 
 - Three characters with their own voices, and switching between them by name
 - Each case's names sent to Sarvam as `keyterms`, so they are heard correctly
@@ -54,6 +63,9 @@
 
 ## Changelog
 
+- **2026-12-25:** Added the characters: their own voices, clues that open with the right question, and a
+  check on every line. Added a fictional example case, and playing by typing.
+- **2026-12-25:** First real case made and approved by phone. Replies are now told which language to use.
 - **2026-12-25:** Added the story call, case writing and the approval call. Not tried on a real call yet.
 - **2026-12-25:** Second real call, in Tamil and English. Reply language now follows the caller's latest
   message and covers every language the voice speaks. Detected languages are saved with the record.

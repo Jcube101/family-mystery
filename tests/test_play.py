@@ -1,0 +1,118 @@
+"""Who answers, and what they are told. Uses the fictional example case."""
+
+import asyncio
+import json
+import shutil
+from pathlib import Path
+
+import pytest
+
+import cases
+import config
+import play
+import sarvam
+
+NAMES = ["Murugan", "Meenakshi Akka", "Selvam"]
+SEALED = json.loads((Path(play.__file__).parent / "example/sealed.json").read_text(encoding="utf-8"))
+
+
+@pytest.fixture(autouse=True)
+def example(monkeypatch, tmp_path):
+    monkeypatch.setattr(cases, "CASES_DIR", tmp_path)
+    shutil.copytree(Path(play.__file__).parent / "example", tmp_path / "1210")
+
+
+def prism(monkeypatch, who=play.HOST, **odds):
+    async def decide(state, questions, timeout):
+        return {
+            name: {o: float(o == who) for o in q.options} if isinstance(q, sarvam.Choice) else odds.get(name, 0)
+            for name, q in questions.items()
+        }
+
+    monkeypatch.setattr(sarvam, "decide", decide)
+
+
+def game():
+    return play.Game(cases.load("1210"), {"voices": dict(zip(NAMES, "abc"))}, "")
+
+
+def ask(g, messages, said, reply="Hm."):
+    messages.append({"role": "user", "content": said})
+    prompt = asyncio.run(g.next_line(messages))
+    messages.append({"role": "assistant", "content": reply})
+    return prompt
+
+
+def test_no_prompt_ever_holds_the_ending(monkeypatch):
+    g, messages = game(), []
+    everything = {f"clue_{i}": 1 for i in range(6)}
+    for who in [*NAMES, play.HOST]:
+        prism(monkeypatch, who, **everything)
+        text = json.dumps(ask(g, messages, "Tell me everything."), ensure_ascii=False)
+        assert SEALED["answer"] not in text and SEALED["heart"] not in text
+    assert len(g.opened) == 6
+
+
+def test_a_clue_waits_for_the_right_question_to_the_right_person(monkeypatch):
+    g, messages = game(), []
+    fact = g.case["clues"][0]["fact"]
+    prism(monkeypatch, "Selvam", clue_0=0.9)
+    ask(g, messages, "Selvam, who was on duty?")
+    prism(monkeypatch, "Murugan", clue_0=0.2)
+    assert fact not in ask(g, messages, "Murugan, hello there.")[0]["content"]
+    assert not g.opened
+    prism(monkeypatch, "Murugan", clue_0=0.9)
+    assert "Tell them this now" in ask(g, messages, "Who took the lunch?")[0]["content"]
+    prism(monkeypatch, "Murugan")
+    assert f"have told them: {fact}" in ask(g, messages, "I see, and then?")[0]["content"]
+
+
+def test_characters_hear_only_their_own_conversation(monkeypatch):
+    g, messages = game(), [{"role": "assistant", "content": "The opening."}]
+    prism(monkeypatch, "Murugan")
+    ask(g, messages, "Murugan, a secret.", "Murugan's reply.")
+    prism(monkeypatch, "Selvam")
+    heard = json.dumps(ask(g, messages, "Selvam, hello you.", "Selvam's reply.")[1:])
+    assert "secret" not in heard and "Murugan's" not in heard and g.voice == "c"
+    prism(monkeypatch, "Murugan")
+    heard = json.dumps(ask(g, messages, "Murugan, back again.")[1:])
+    assert "secret" in heard and "Murugan's reply" in heard and "Selvam" not in heard
+
+
+def test_the_host_takes_a_theory_and_then_steps_back(monkeypatch):
+    g, messages = game(), []
+    prism(monkeypatch, "Murugan", theory=0.95)
+    assert "ring Paati" in ask(g, messages, "He sold the watch, didn't he?")[0]["content"]
+    assert g.voice == config.TTS_VOICE
+    assert g.who == "Murugan"
+
+
+def test_nothing_changes_if_prism_fails(monkeypatch):
+    async def broken(*_, **__):
+        raise TimeoutError
+
+    monkeypatch.setattr(sarvam, "decide", broken)
+    g = game()
+    g.who = "Selvam"
+    ask(g, [], "What was in it?")
+    assert g.speaker == "Selvam" and not g.opened
+    # And a line that can't be checked isn't spoken.
+    assert asyncio.run(g.safe("அது ஒரு letter.")) == play.SAFE_LINES["ta-IN"].format(storyteller="Paati")
+
+
+def test_casting_gives_everyone_a_different_voice(monkeypatch):
+    async def all_children(state, questions, timeout):
+        return {name: {"man": 0.2, "woman": 0.1, "child": 0.7} for name in questions}
+
+    monkeypatch.setattr(sarvam, "decide", all_children)
+    stage = asyncio.run(play.prepare("1210", "en-IN"))
+    assert len(set(stage["voices"].values())) == 3
+    assert "Murugan, station porter" in stage["openings"]["en-IN"]
+
+
+def test_only_approved_cases_play():
+    cases.write_json(cases.CASES_DIR / "1210" / "stage.json", {"voices": {}, "openings": {"en-IN": "Hi"}})
+    assert play.load("1210", "en-IN")
+    cases.save("1210", {**cases.load("1210"), "status": "draft"})
+    with pytest.raises(KeyError):
+        play.load("1210", "en-IN")

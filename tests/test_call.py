@@ -8,7 +8,9 @@ import base64
 import json
 import math
 import re
+import shutil
 from functools import partial
+from pathlib import Path
 
 import pytest
 import uvicorn
@@ -22,6 +24,7 @@ import call
 import cases
 import config
 import hosts
+import play
 import sarvam
 import server
 
@@ -43,9 +46,10 @@ class FakeServices:
     pause_bytes = 1600  # 100 ms, to keep the tests quick
 
     def __init__(self, heard, replies, tts_chunks=10, decisions=()):
-        self.decisions, self.judged = list(decisions), []
+        self.decisions, self.judged = decisions if callable(decisions) else list(decisions), []
         self.heard, self.replies, self.tts_chunks = list(heard), list(replies), tts_chunks
         self.stt_query, self.prompts, self.said, self.hangups = {}, [], [], []
+        self.voices = []
         self.app = FastAPI()
         self.app.websocket("/stt")(self.stt)
         self.app.websocket("/tts")(self.tts)
@@ -88,14 +92,16 @@ class FakeServices:
 
     async def tts(self, ws: WebSocket):
         await ws.accept()
-        language = None
+        language = voice = None
         try:
             while True:
                 message = await ws.receive_json()
                 if message["type"] == "config":
                     language = message["data"]["target_language_code"]
+                    voice = message["data"]["speaker"]
                     assert message["data"]["speech_sample_rate"] == "8000"
                 elif message["type"] == "text":
+                    self.voices.append(voice)
                     self.said.append((language, message["data"]["text"].strip()))
                 elif message["type"] == "flush":
                     audio = base64.b64encode(b"\x00\x10" * 800).decode()  # 100 ms
@@ -125,6 +131,8 @@ class FakeServices:
 
     async def prism(self, request: Request):
         self.judged.append(await request.json())
+        if callable(self.decisions):
+            return {"answers": self.decisions(self.judged[-1])}
         yes, no = self.decisions.pop(0)
         return {"answers": {"yes": {"type": "noul", "noul": yes}, "no": {"type": "noul", "noul": no}}}
 
@@ -278,7 +286,9 @@ def test_speak_and_be_answered(monkeypatch, tmp_path):
     assert services.stt_query["mode"] == "codemix"
     assert services.stt_query["sample_rate"] == "8000"
     assert "I'm an AI" in services.said[0][1]
-    assert services.prompts[0][-1] == {"role": "user", "content": "My day was good."}
+    assert services.prompts[0][0]["content"] == hosts.CHAT
+    assert services.prompts[0][-1]["content"].startswith("My day was good.\n\n[Reply in English")
+    assert "[Reply in Tamil" in services.prompts[1][-1]["content"]
     assert {language for language, text in services.said if "tiffin" in text} == {"ta-IN"}
     assert {language for language, text in services.said if "happened" in text} == {"en-IN"}
 
@@ -308,7 +318,7 @@ def test_talking_over_the_ai_stops_it(monkeypatch, tmp_path):
         await asyncio.sleep(0.5)
 
     asyncio.run(with_call(monkeypatch, services, conversation))
-    assert services.prompts[1][-1]["content"] == "Wait, stop."
+    assert services.prompts[1][-1]["content"].startswith("Wait, stop.")
     assert any(line.get("interrupted") for line in record(tmp_path))
 
 
@@ -459,3 +469,42 @@ def test_a_leaky_case_cannot_be_read_out():
     draft_case(problem="The case gives away the secret detail.")
     with pytest.raises(KeyError):
         hosts.approval("1210")
+
+
+def test_playing_a_case(monkeypatch):
+    """A question opens a clue in the character's own voice, and a spoiler is swapped out."""
+    shutil.copytree(Path(play.__file__).parent / "example", cases.CASES_DIR / "1210")
+    names = ["Murugan", "Meenakshi Akka", "Selvam"]
+    stage = {"voices": dict(zip(names, ["v1", "v2", "v3"])), "openings": {"en-IN": "I'm an AI. A mystery."}}
+    cases.write_json(cases.CASES_DIR / "1210" / "stage.json", stage)
+
+    def judge(body):
+        state, answers = body["state"], {}
+        for name, question in body["questions"].items():
+            if question["type"] == "choice":
+                answers[name] = {"probabilities": {o: float(o == "Murugan") for o in question["criteria"]}}
+            else:
+                yes = "college" in state.get("line", "") or (name == "clue_0" and "lunch" in state["said"])
+                answers[name] = {"noul": float(yes)}
+        return answers
+
+    services = FakeServices(
+        heard=[("Murugan, did you give him the lunch?", "en-IN"), ("Where was he then?", "en-IN")],
+        replies=["No, another man was there.", "He went to the college."],
+        decisions=judge,
+    )
+
+    async def conversation(caller):
+        await until(lambda: caller.audio >= 10, "the opening")
+        await asyncio.sleep(1.5)
+        for turn in (1, 2):
+            await caller.say_something()
+            await until(lambda: len(services.said) >= turn * 2, "a reply")
+            await asyncio.sleep(1.5)
+
+    asyncio.run(with_call(monkeypatch, services, conversation, "/play?code=1210"))
+    assert json.loads(services.stt_query["keyterms"]) == [*names, "Paati"]
+    assert "Another man was on duty" in services.prompts[0][0]["content"]
+    assert services.voices[0] == config.TTS_VOICE and set(services.voices[1:]) == {"v1"}
+    spoken = " ".join(text for _, text in services.said)
+    assert "another man was there" in spoken and "ask Paati" in spoken and "college" not in spoken

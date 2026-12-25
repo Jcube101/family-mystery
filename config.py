@@ -17,6 +17,13 @@ LLM_MODEL = os.getenv("LLM_MODEL") or "sarvam-105b-conversations"
 WRITER_MODEL = "sarvam-105b"  # slower and more careful, for turning a story into a case
 TTS_MODEL = "bulbul:v4-flash"
 TTS_VOICE = os.getenv("TTS_VOICE") or "aparna_en_companion"
+# Voices for the characters, tried in order. Chosen from their labels, so listen
+# to them with `python check.py voices`.
+CAST_VOICES = {
+    "man": ["dev_en_conversational", "mohit_hi_conversational", "gokul_ta_narration"],
+    "woman": ["roopa_hi_companion", "simran_en_customer", "kavitha_te_conversation"],
+    "child": ["kunal_hi_kids", "chhavi_hi_kids"],
+}
 
 # Caps what a forgotten or unwanted call can cost.
 MAX_CALL_MINUTES = float(os.getenv("MAX_CALL_MINUTES") or 10)

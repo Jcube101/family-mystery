@@ -1,0 +1,89 @@
+{
+  "code": "1210",
+  "status": "approved",
+  "problem": null,
+  "language": "en-IN",
+  "read_back": "",
+  "title": "The Tiffin That Came Back Full",
+  "question": "Why did her father's lunch come home uneaten that Friday?",
+  "scene": "Madurai railway colony, 1974. Every day Kamala, 19, sends her father's lunch to the signal cabin. Every evening the tiffin carrier comes home empty. One Friday it comes home full.",
+  "storyteller": "Paati",
+  "characters": [
+    {
+      "name": "Murugan",
+      "role": "Station porter who carries the lunch",
+      "style": "Proud, chatty, a little defensive",
+      "memories": [
+        "He carried the tiffin to the cabin and back every day.",
+        "On Friday it weighed the same going home as it did going out."
+      ],
+      "wrong_theory": "Father and daughter had quarrelled."
+    },
+    {
+      "name": "Meenakshi Akka",
+      "role": "Flower seller at the colony gate",
+      "style": "Warm, teasing, answers a question with a question",
+      "memories": [
+        "She sees everyone who passes the gate.",
+        "She smiled at Kamala that evening and said nothing."
+      ],
+      "wrong_theory": "None. She says some things are not hers to tell."
+    },
+    {
+      "name": "Selvam",
+      "role": "Kamala's brother, 10",
+      "style": "Fast, excitable, easily bribed",
+      "memories": [
+        "He shouted at Kamala not to touch the carrier.",
+        "He had a lemon sweet in his mouth."
+      ],
+      "wrong_theory": "The carrier was haunted."
+    }
+  ],
+  "clues": [
+    {
+      "held_by": "Murugan",
+      "fact": "Her father was not in the signal cabin at lunch. Another man was on duty.",
+      "unlock_when": "Asked whether he gave the lunch to her father",
+      "origin": "invented"
+    },
+    {
+      "held_by": "Murugan",
+      "fact": "Her father got off the town bus that evening and kept the carrier for a few minutes before Murugan took it home.",
+      "unlock_when": "Asked where her father was, or when he came back",
+      "origin": "invented"
+    },
+    {
+      "held_by": "Meenakshi Akka",
+      "fact": "That morning her father asked which bus goes to the big offices in town.",
+      "unlock_when": "Asked about her father that morning",
+      "origin": "invented"
+    },
+    {
+      "held_by": "Meenakshi Akka",
+      "fact": "Her father's wrist was bare. He said his watch was being repaired, but the repair shop is shut on Fridays.",
+      "unlock_when": "Asked about the watch, or how he looked",
+      "origin": "told"
+    },
+    {
+      "held_by": "Selvam",
+      "fact": "His father gave him lemon sweets to keep quiet.",
+      "unlock_when": "Asked about the sweets",
+      "origin": "invented"
+    },
+    {
+      "held_by": "Selvam",
+      "fact": "There was something flat under the lowest box.",
+      "unlock_when": "Asked what was in the carrier, or why he shouted",
+      "origin": "invented"
+    }
+  ],
+  "invented": [
+    "Her father was not in the signal cabin at lunch. Another man was on duty.",
+    "Her father got off the town bus that evening and kept the carrier for a few minutes before Murugan took it home.",
+    "That morning her father asked which bus goes to the big offices in town.",
+    "His father gave him lemon sweets to keep quiet.",
+    "There was something flat under the lowest box.",
+    "The repair shop is shut on Fridays."
+  ]
+}

@@ -13,6 +13,9 @@ from pipecat.frames.frames import (
     EndWorkerFrame,
     Frame,
     LLMContextFrame,
+    LLMFullResponseEndFrame,
+    LLMFullResponseStartFrame,
+    LLMTextFrame,
     TranscriptionFrame,
     TTSSpeakFrame,
 )
@@ -40,7 +43,8 @@ from pipecat.workers.runner import WorkerRunner
 import config
 import sarvam
 from hosts import Host, Permission
-from languages import language_of
+from languages import language_of, with_language_note
+from play import Game
 
 # How sure Prism must be that the caller said yes, or no, before we act on it.
 SURE = 0.8
@@ -197,15 +201,61 @@ class MuteOnceClosed(BaseUserMuteStrategy):
 class Voice(SarvamTTSService):
     """Sarvam's voice, told which language each sentence is in before saying it."""
 
+    speaker = config.TTS_VOICE  # whoever is talking now
+
     async def run_tts(self, text: str, context_id: str):
         code = self.language_to_service_language(language_of(text))
-        if code != self._settings.language:
-            await self._update_settings(self.Settings(language=code))
+        if (code, self.speaker) != (self._settings.language, self._settings.voice):
+            await self._update_settings(self.Settings(language=code, voice=self.speaker))
         async for frame in super().run_tts(text, context_id):
             yield frame
 
 
-def make_ears(pause_ms: int) -> SarvamRealtimeSTTService:
+class Prompter(FrameProcessor):
+    """Hands the AI its part for each reply: who it is, what it knows and which language to use."""
+
+    def __init__(self, host: Host, voice: Voice, record: CallRecord):
+        super().__init__()
+        self._host, self._voice, self._record = host, voice, record
+
+    async def process_frame(self, frame: Frame, direction: FrameDirection):
+        await super().process_frame(frame, direction)
+        if isinstance(frame, LLMContextFrame):
+            messages = frame.context.get_messages()
+            if game := self._host.game:
+                messages = await game.next_line(messages)
+                self._voice.speaker = game.voice
+                self._record.add(answering=game.speaker, clues_opened=len(game.opened))
+            else:
+                messages = [
+                    {"role": "system", "content": self._host.prompt},
+                    *with_language_note(messages),
+                ]
+            frame = LLMContextFrame(LLMContext(messages))
+        await self.push_frame(frame, direction)
+
+
+class Censor(FrameProcessor):
+    """Holds each reply until it has been checked against the sealed ending."""
+
+    def __init__(self, game: Game):
+        super().__init__()
+        self._game = game
+        self._line = ""
+
+    async def process_frame(self, frame: Frame, direction: FrameDirection):
+        await super().process_frame(frame, direction)
+        if isinstance(frame, LLMTextFrame):
+            self._line += frame.text
+            return
+        if isinstance(frame, LLMFullResponseStartFrame):
+            self._line = ""
+        elif isinstance(frame, LLMFullResponseEndFrame) and self._line.strip():
+            await self.push_frame(LLMTextFrame(await self._game.safe(self._line)))
+        await self.push_frame(frame, direction)
+
+
+def make_ears(pause_ms: int, names: list[str]) -> SarvamRealtimeSTTService:
     return SarvamRealtimeSTTService(
         api_key=config.SARVAM_API_KEY,
         settings=SarvamRealtimeSTTService.Settings(
@@ -214,16 +264,16 @@ def make_ears(pause_ms: int) -> SarvamRealtimeSTTService:
             mode="codemix",
             stream_type="fast",
             silence_duration_ms=pause_ms,
+            keyterms=names or None,  # so that they are heard correctly
         ),
     )
 
 
-def make_brain(prompt: str) -> SarvamLLMService:
+def make_brain() -> SarvamLLMService:
     return SarvamLLMService(
         api_key=config.SARVAM_API_KEY,
         settings=SarvamLLMService.Settings(
             model=config.LLM_MODEL,
-            system_instruction=prompt,
             max_tokens=200,
         ),
     )
@@ -275,6 +325,8 @@ async def run_call(websocket: WebSocket, stream_sid: str, call_sid: str, host: H
         ),
     )
     delays = UserBotLatencyObserver()
+    voice = make_voice()
+    names = [*host.game.names, host.game.case["storyteller"]] if host.game else []
 
     worker = PipelineWorker(
         Pipeline(
@@ -282,12 +334,14 @@ async def run_call(websocket: WebSocket, stream_sid: str, call_sid: str, host: H
                 transport.input(),
                 # Only times the delays. Sarvam decides whose turn it is.
                 VADProcessor(vad_analyzer=SileroVADAnalyzer()),
-                make_ears(host.pause_ms),
+                make_ears(host.pause_ms, names),
                 Listener(record),
                 turns.user(),
                 *gates,
-                make_brain(host.prompt),
-                make_voice(),
+                Prompter(host, voice, record),
+                make_brain(),
+                *([Censor(host.game)] if host.game else []),
+                voice,
                 transport.output(),
                 turns.assistant(),
             ]

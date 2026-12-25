@@ -1,6 +1,7 @@
 """Check your keys and hear the voice, without making a call.
 
 python check.py
+python check.py voices    hear every voice the characters can have
 
 Asks Sarvam to say one English, one Tamil and one mixed line, then sends the
 sound back to Sarvam to see what it hears. It costs a few paise.
@@ -9,6 +10,7 @@ sound back to Sarvam to see what it hears. It costs a few paise.
 import asyncio
 import base64
 import json
+import sys
 import time
 import wave
 from pathlib import Path
@@ -33,14 +35,14 @@ SAMPLES = Path(__file__).parent / "calls"
 KEY = {"api-subscription-key": config.SARVAM_API_KEY}
 
 
-async def speak(text: str) -> tuple[bytes, float]:
+async def speak(text: str, voice: str = config.TTS_VOICE) -> tuple[bytes, float]:
     """Return the audio and the seconds until the first of it arrived."""
     url = f"wss://api.sarvam.ai/text-to-speech/ws?model={config.TTS_MODEL}&send_completion_event=true"
     audio, first = b"", 0.0
     async with websockets.connect(url, additional_headers=KEY) as ws:
         settings = {
             "target_language_code": str(language_of(text)),
-            "speaker": config.TTS_VOICE,
+            "speaker": voice,
             "speech_sample_rate": str(config.PHONE_RATE),
             "output_audio_codec": "linear16",
             "min_buffer_size": 30,
@@ -105,15 +107,25 @@ async def listen(audio: bytes) -> tuple[str, str]:
 
 async def check_voice(number: int, line: str) -> str:
     audio, first = await speak(line)
+    path = save(audio, f"voice-{number}.wav")
+    heard, language = await listen(audio)
+    return f"\n    said   {line}\n    heard  {heard} ({language})\n    first sound after {first:.2f}s, saved to calls/{path.name}"
+
+
+def save(audio: bytes, name: str) -> Path:
     SAMPLES.mkdir(exist_ok=True)
-    path = SAMPLES / f"voice-{number}.wav"
+    path = SAMPLES / name
     with wave.open(str(path), "wb") as file:
         file.setnchannels(1)
         file.setsampwidth(2)
         file.setframerate(config.PHONE_RATE)
         file.writeframes(audio)
-    heard, language = await listen(audio)
-    return f"\n    said   {line}\n    heard  {heard} ({language})\n    first sound after {first:.2f}s, saved to calls/{path.name}"
+    return path
+
+
+async def audition(voice: str) -> str:
+    audio, _ = await speak("Yes, I was there that evening. அன்னைக்கு என்ன நடந்துச்சுன்னு எனக்கு நல்லா ஞாபகம் இருக்கு.", voice)
+    return f"saved to calls/{save(audio, f'cast-{voice}.wav').name}"
 
 
 async def check_brain() -> str:
@@ -164,9 +176,18 @@ async def check_twilio() -> str:
 
 
 async def main() -> None:
+    if sys.argv[1:] == ["voices"]:
+        config.require("SARVAM_API_KEY")
+        cast = [voice for voices in config.CAST_VOICES.values() for voice in voices]
+        await report([(voice, audition(voice)) for voice in cast])
+        return
     config.require("SARVAM_API_KEY", "TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_NUMBER")
     checks = [("Twilio", check_twilio()), ("Reply", check_brain()), ("Permission", check_permission())]
     checks += [(f"Voice {i}", check_voice(i, line)) for i, line in enumerate(LINES, 1)]
+    await report(checks)
+
+
+async def report(checks: list) -> None:
     for name, check in checks:
         try:
             print(f"OK    {name}: {await asyncio.wait_for(check, 40)}")

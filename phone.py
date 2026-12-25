@@ -4,9 +4,11 @@ python phone.py point https://your-address.ngrok-free.app
 python phone.py call https://your-address.ngrok-free.app +919800000000
 python phone.py story https://your-address.ngrok-free.app +919800000000 --language ta-IN
 python phone.py approve https://your-address.ngrok-free.app +919800000000 1210
+python phone.py play https://your-address.ngrok-free.app +919800000000 1210 --language ta-IN
 """
 
 import argparse
+import asyncio
 from urllib.parse import urlencode, urlsplit
 
 from twilio.base.exceptions import TwilioRestException
@@ -15,6 +17,8 @@ from twilio.rest import Client
 import cases
 import config
 import hosts
+import play
+from languages import NAMES
 
 
 def app_url(address: str, path: str = "voice", **query: str) -> str:
@@ -45,6 +49,7 @@ def main() -> None:
         ("call", "ring someone for a chat"),
         ("story", "ring a storyteller and collect a story"),
         ("approve", "read a case to its storyteller and ask if it may be played"),
+        ("play", "ring someone to play an approved case"),
     ):
         command = commands.add_parser(name, help=summary)
         command.add_argument("address", help="your public https:// address")
@@ -52,17 +57,21 @@ def main() -> None:
             command.add_argument("to", help="the phone to ring, such as +919800000000")
         if name == "story":
             command.add_argument("--language", choices=hosts.LINES, default="en-IN")
-        if name == "approve":
+        if name == "play":
+            command.add_argument("--language", choices=[str(n) for n in NAMES], default="en-IN")
+        if name in ("approve", "play"):
             command.add_argument("code", help="the case's four-digit code")
     args = parser.parse_args()
 
-    if args.command == "approve":
+    if args.command in ("approve", "play"):
         try:
             case = cases.load(args.code)
         except KeyError:
             raise SystemExit(f"There's no case {args.code}. See: python cases.py list")
-        if not cases.ready_to_approve(case):
+        if args.command == "approve" and not cases.ready_to_approve(case):
             raise SystemExit(f"This case can't be approved: {cases.describe(case)}")
+        if args.command == "play" and case["status"] != "approved":
+            raise SystemExit(f"Its storyteller hasn't approved this case: {cases.describe(case)}")
 
     config.require("TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_NUMBER")
     client = Client(config.TWILIO_ACCOUNT_SID, config.TWILIO_AUTH_TOKEN)
@@ -73,8 +82,13 @@ def main() -> None:
             ring(client, args.to, app_url(args.address))
         elif args.command == "story":
             ring(client, args.to, app_url(args.address, "story", language=args.language))
-        else:
+        elif args.command == "approve":
             ring(client, args.to, app_url(args.address, "approve", code=args.code))
+        else:
+            print("Casting the voices and writing the opening.")
+            asyncio.run(play.prepare(args.code, args.language))
+            url = app_url(args.address, "play", code=args.code, language=args.language)
+            ring(client, args.to, url)
     except TwilioRestException as error:
         raise SystemExit(f"Twilio said no: {error.msg} (code {error.code})")
 

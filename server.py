@@ -1,6 +1,6 @@
 """The web server Twilio talks to.
 
-Twilio asks POST /voice, /story or /approve what to do with a call. We answer "stream it to /ws".
+Twilio asks POST /voice, /story, /approve or /play what to do with a call. We answer "stream it to /ws".
 Only calls Twilio has signed for can open that stream.
 """
 
@@ -92,6 +92,17 @@ async def approve(request: Request, code: str):
         return Response(status_code=403)
     try:
         host = hosts.approval(code)
+    except KeyError:
+        return Response(status_code=404)
+    return stream_to(request, call_sid, host)
+
+
+@app.post("/play")
+async def play(request: Request, code: str, language: str = "en-IN"):
+    if not (call_sid := await call_from_twilio(request)):
+        return Response(status_code=403)
+    try:
+        host = hosts.play_case(code, language)
     except KeyError:
         return Response(status_code=404)
     return stream_to(request, call_sid, host)

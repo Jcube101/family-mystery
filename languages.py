@@ -26,3 +26,46 @@ def language_of(text: str) -> Language:
             if first <= char <= last:
                 return language
     return Language.EN_IN
+
+
+NAMES = {
+    Language.EN_IN: "English",
+    Language.HI_IN: "Hindi (or Marathi, if that is what they spoke)",
+    Language.BN_IN: "Bengali",
+    Language.PA_IN: "Punjabi",
+    Language.GU_IN: "Gujarati",
+    Language.OR_IN: "Odia",
+    Language.TA_IN: "Tamil",
+    Language.TE_IN: "Telugu",
+    Language.KN_IN: "Kannada",
+    Language.ML_IN: "Malayalam",
+}
+
+
+def language_to_follow(messages: list[str]) -> Language | None:
+    """The language to reply in, given everything the caller has said, oldest first.
+
+    A message of one or two words, such as "Okay", doesn't change it.
+    """
+    following = None
+    for message in messages:
+        words = message.split()
+        indian = [language_of(word) for word in words if language_of(word) != Language.EN_IN]
+        spoken = max(set(indian), key=indian.count) if len(indian) * 3 >= len(words) and indian else Language.EN_IN
+        if len(words) >= 3 or following is None:
+            following = spoken
+    return following
+
+
+def with_language_note(messages: list[dict], said: list[str] | None = None) -> list[dict]:
+    """Copy a conversation, noting on its last line which language to reply in.
+
+    Left to itself, the model has answered Hindi in Tamil. `said` is everything
+    the caller has said, if `messages` holds only part of it.
+    """
+    if not messages or messages[-1]["role"] != "user":
+        return messages
+    said = said or [message["content"] for message in messages if message["role"] == "user"]
+    name = NAMES[language_to_follow(said)]
+    note = f"[Reply in {name}, mixing in English words only if they do. If they ask for another language, use that.]"
+    return [*messages[:-1], {"role": "user", "content": f"{messages[-1]['content']}\n\n{note}"}]

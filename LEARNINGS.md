@@ -23,8 +23,17 @@ Decisions with their reasons, and surprises worth not repeating.
 - **The read-back is written from the public half of the case,** so it can't let the ending slip.
 - **A story call waits 1800 ms before replying,** against 700 for a chat. Also a guess.
 
+- **Prism directs the game.** One request before each reply decides who is being spoken to, whether a
+  clue opens and whether this is a theory. The characters' AI never makes those choices.
+- **Each character gets only their own part of the conversation,** so they can't repeat another's clue.
+- **A line that can't be checked isn't spoken.** That costs a dull answer now and then, not a spoiler.
+
 ## Surprises
 
+- **Told to follow the caller's language, the AI still answered Hindi in Tamil.** Sarvam had heard the
+  Hindi correctly, with full confidence. Each request now ends with a note naming the language.
+- **The leak check earned its place on the first real case:** the first draft scored 0.84 for stating the
+  answer. The rewrite scored 0.31.
 - **Pipecat's delay timer stayed silent.** It needs voice-detection frames, and Pipecat switches
   its built-in detector off when Sarvam decides the turns. A separate `VADProcessor` now supplies
   the frames and does nothing else. Without it, no delays are recorded and nothing warns you.
@@ -52,7 +61,11 @@ Decisions with their reasons, and surprises worth not repeating.
   "ஆமா" got 0.94, a refusal got 0.96 for no, and a question back got neither.
 - Whether Sarvam 105B follows a JSON schema. Its docs don't say, so we also ask in words, check the
   result and try up to three times.
-- How good the cases are. No real model has written one yet.
+- How well cases turn out. One has been written so far, and its storyteller approved it.
+- How much delay the two Prism checks add to each reply.
+- How the characters' voices sound. They were picked from labels, and several are built for other
+  languages. Sarvam advises listening before using a voice across languages.
+- Whether the thresholds for opening a clue (0.6) and spotting a theory (0.8) are right.
 - Whether Sarvam accepts a change of voice language partway through a reply. We send one when a
   reply switches language, and its docs don't say.
 - How often detection gets Tamil and English in one sentence wrong. We have two calls so far.

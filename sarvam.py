@@ -1,6 +1,8 @@
 """Sarvam calls that aren't part of the live conversation: decisions and case writing."""
 
 import json
+import re
+from dataclasses import dataclass
 from typing import TypeVar
 
 import httpx
@@ -13,8 +15,19 @@ import config
 Shape = TypeVar("Shape", bound=BaseModel)
 
 
-async def decide(state: dict, questions: dict[str, str], timeout: float = 5) -> dict[str, float]:
-    """Ask Sarvam Prism yes/no questions. Returns the probability of yes for each.
+@dataclass
+class Choice:
+    """A question with several possible answers, each with a description."""
+
+    question: str
+    options: dict[str, str]
+
+
+async def decide(state: dict, questions: dict[str, str | Choice], timeout: float = 5) -> dict:
+    """Ask Sarvam Prism some questions in one go.
+
+    A plain question gets the probability of yes. A Choice gets a probability for
+    each option.
 
     Prism only returns numbers, so it can compare text with a sealed ending
     without being able to repeat it.
@@ -27,13 +40,48 @@ async def decide(state: dict, questions: dict[str, str], timeout: float = 5) -> 
                 "model": "sarvam-prism",
                 "state": state,
                 "questions": {
-                    name: {"type": "noul", "instructions": text} for name, text in questions.items()
+                    name: {"type": "choice", "instructions": q.question, "criteria": q.options}
+                    if isinstance(q, Choice)
+                    else {"type": "noul", "instructions": q}
+                    for name, q in questions.items()
                 },
             },
         )
     response.raise_for_status()
     answers = response.json()["answers"]
-    return {name: float(answers[name]["noul"]) for name in questions}
+    return {
+        name: answers[name]["probabilities"] if isinstance(q, Choice) else float(answers[name]["noul"])
+        for name, q in questions.items()
+    }
+
+
+async def translate(text: str, language: str) -> str:
+    """Put English into everyday speech in another language, 1000 characters at a time."""
+    parts, part = [], ""
+    for sentence in re.split(r"(?<=[.!?]) +", text):
+        if part and len(part) + len(sentence) >= 1000:
+            parts.append(part)
+            part = ""
+        part = f"{part} {sentence}".strip()
+    parts.append(part)
+
+    translated = []
+    async with httpx.AsyncClient(timeout=30) as client:
+        for part in parts:
+            response = await client.post(
+                f"{config.SARVAM_URL}/translate",
+                headers={"api-subscription-key": config.SARVAM_API_KEY},
+                json={
+                    "input": part,
+                    "source_language_code": "en-IN",
+                    "target_language_code": language,
+                    "model": "mayura:v1",
+                    "mode": "modern-colloquial",
+                },
+            )
+            response.raise_for_status()
+            translated.append(response.json()["translated_text"])
+    return " ".join(translated)
 
 
 async def write(shape: type[Shape], instructions: str, material: str) -> Shape:

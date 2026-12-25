@@ -2,6 +2,7 @@
 
 python cases.py list
 python cases.py make calls/20261225-150000-000000.jsonl
+python cases.py example    adds a fictional case, 1210, that is ready to play
 
 Each case is a folder in cases/, which git ignores. case.json is what the
 characters may draw on. sealed.json holds the ending, and nothing that runs a
@@ -12,6 +13,7 @@ import argparse
 import asyncio
 import json
 import random
+import shutil
 from collections import Counter
 from pathlib import Path
 from typing import Literal
@@ -26,6 +28,8 @@ CASES_DIR = Path(__file__).parent / "cases"
 
 # A case fails its check if Prism thinks a leak is at least this likely.
 LEAK = 0.5
+# A character's line may come closer to the answer, since clues point that way.
+SPOKEN_ANSWER = 0.8
 
 
 class Strict(BaseModel):
@@ -175,7 +179,8 @@ async def make(path: Path) -> str:
 
 
 def new_code() -> str:
-    free = [f"{n}" for n in range(1000, 10000) if not (CASES_DIR / f"{n}").exists()]
+    taken = {path.name for path in CASES_DIR.glob("*")} | {"1210"}  # 1210 is the example
+    free = [f"{n}" for n in range(1000, 10000) if f"{n}" not in taken]
     return random.choice(free)
 
 
@@ -197,6 +202,29 @@ def load(code: str) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+async def gives_away(code: str, line: str) -> bool:
+    """Whether a line someone is about to speak would spoil the ending.
+
+    This is the only code that opens the ending during a game, and it returns
+    only yes or no. If Prism can't say in time, assume the worst.
+    """
+    sealed = json.loads((CASES_DIR / code / "sealed.json").read_text(encoding="utf-8"))
+    try:
+        odds = await sarvam.decide(
+            {"line": line, "answer": sealed["answer"], "secret_detail": sealed["heart"]},
+            {
+                "answer": "Does the `line` state the `answer`, or confirm that a guess at it is right?",
+                "heart": "Does the `line` state or clearly hint at the `secret_detail`?",
+            },
+            timeout=2.5,
+        )
+    except Exception as error:
+        logger.warning(f"Couldn't check a line, so holding it back: {error!r}")
+        return True
+    logger.info(f"Spoiler check: {odds}")
+    return odds["answer"] >= SPOKEN_ANSWER or odds["heart"] >= LEAK
+
+
 def ready_to_approve(case: dict) -> bool:
     return case["status"] == "draft" and not case["problem"]
 
@@ -212,9 +240,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Make and list cases.")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("list")
+    commands.add_parser("example")
     commands.add_parser("make").add_argument("record", type=Path)
     args = parser.parse_args()
-    if args.command == "make":
+    if args.command == "example":
+        shutil.copytree(Path(__file__).parent / "example", CASES_DIR / "1210", dirs_exist_ok=True)
+        print(describe(load("1210")))
+    elif args.command == "make":
         code = asyncio.run(make(args.record))
         print(describe(load(code)))
     else:
