@@ -16,6 +16,13 @@ Decisions with their reasons, and surprises worth not repeating.
   ties each stream to a call Twilio vouched for.
 - **The opening can't be interrupted,** so nobody misses that this is an AI keeping a record.
 
+- **Sarvam Prism decides what counts as a yes,** not the host AI. It returns only a score, so the threshold
+  is ours, and it can't be talked round. The 0.8 threshold is a guess: `check.py` prints scores for a few
+  English and Tamil answers. Sarvam says Indian-language answers get high scores less often.
+- **Prism also does the leak check,** because it can compare a case with the ending but can't repeat it.
+- **The read-back is written from the public half of the case,** so it can't let the ending slip.
+- **A story call waits 1800 ms before replying,** against 700 for a chat. Also a guess.
+
 ## Surprises
 
 - **Pipecat's delay timer stayed silent.** It needs voice-detection frames, and Pipecat switches
@@ -41,6 +48,10 @@ Decisions with their reasons, and surprises worth not repeating.
 
 ## Still unknown
 
+- Whether Prism scores a natural Tamil yes, such as "சரிம்மா", above 0.8 on phone audio.
+- Whether Sarvam 105B follows a JSON schema. Its docs don't say, so we also ask in words, check the
+  result and try up to three times.
+- How good the cases are. No real model has written one yet.
 - Whether Sarvam accepts a change of voice language partway through a reply. We send one when a
   reply switches language, and its docs don't say.
 - How often detection gets Tamil and English in one sentence wrong. We have two calls so far.

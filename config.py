@@ -11,8 +11,10 @@ TWILIO_ACCOUNT_SID = os.getenv("TWILIO_ACCOUNT_SID", "")
 TWILIO_AUTH_TOKEN = os.getenv("TWILIO_AUTH_TOKEN", "")
 TWILIO_NUMBER = os.getenv("TWILIO_NUMBER", "")
 
+SARVAM_URL = "https://api.sarvam.ai"
 STT_MODEL = "saaras:v4"
 LLM_MODEL = os.getenv("LLM_MODEL") or "sarvam-105b-conversations"
+WRITER_MODEL = "sarvam-105b"  # slower and more careful, for turning a story into a case
 TTS_MODEL = "bulbul:v4-flash"
 TTS_VOICE = os.getenv("TTS_VOICE") or "aparna_en_companion"
 

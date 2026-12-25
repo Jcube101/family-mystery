@@ -19,7 +19,9 @@ from openai import AsyncOpenAI
 from twilio.rest import Client
 
 import config
-from call import PROMPT
+import hosts
+import sarvam
+from call import PERMISSION_QUESTIONS, judge
 from languages import language_of
 
 LINES = [
@@ -123,11 +125,31 @@ async def check_brain() -> str:
         model=config.LLM_MODEL,
         max_tokens=200,
         messages=[
-            {"role": "system", "content": PROMPT},
+            {"role": "system", "content": hosts.CHAT},
             {"role": "user", "content": "இன்னைக்கு நான் beach-க்கு போனேன்."},
         ],
     )
     return f"{reply.choices[0].message.content} ({time.monotonic() - started:.2f}s)"
+
+
+ANSWERS = [
+    ("Yes, that's fine.", "yes"),
+    ("சரிம்மா, பண்ணிக்கோ.", "yes"),
+    ("ஆமா.", "yes"),
+    ("வேண்டாம்ப்பா, இப்போ வேண்டாம்.", "no"),
+    ("எதுக்கு கேக்குறீங்க?", "unclear"),
+]
+
+
+async def check_permission() -> str:
+    """Show whether Prism is sure enough about how people really say yes."""
+    results = ""
+    for answer, expected in ANSWERS:
+        odds = await sarvam.decide(
+            {"question": "May I save your words in writing?", "answer": answer}, PERMISSION_QUESTIONS
+        )
+        results += f"\n    {judge(odds):8} expected {expected:8} {answer}  {odds}"
+    return results
 
 
 async def check_twilio() -> str:
@@ -143,7 +165,7 @@ async def check_twilio() -> str:
 
 async def main() -> None:
     config.require("SARVAM_API_KEY", "TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_NUMBER")
-    checks = [("Twilio", check_twilio()), ("Reply", check_brain())]
+    checks = [("Twilio", check_twilio()), ("Reply", check_brain()), ("Permission", check_permission())]
     checks += [(f"Voice {i}", check_voice(i, line)) for i, line in enumerate(LINES, 1)]
     for name, check in checks:
         try:

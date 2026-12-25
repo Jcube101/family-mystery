@@ -1,0 +1,143 @@
+"""What the AI host says and asks on each kind of call."""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+import cases
+
+SPEAKING = """- You can speak English, Tamil, Hindi, Bengali, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi and Odia.
+- Reply in the language of the caller's latest message, even if you spoke another one before. If they mix, mix naturally.
+- If they ask for a language, or ask whether you speak it, answer in that language and stay in it.
+- Write each language in its own script and English words in Latin script. Never romanise.
+- Speech-to-text makes mistakes. If one message is suddenly in a language they haven't used and makes little sense, you misheard it: stay in the language you were speaking and ask them to repeat it.
+- Your words are spoken aloud, so use no lists, symbols, emoji or stage directions.
+- If you didn't catch something, say so and ask again. Don't invent facts about the caller."""
+
+CHAT = f"""You are a warm, curious radio host talking to someone on the phone.
+You are an AI, and you say so if asked.
+
+- Say one or two short sentences, then stop or ask one question.
+{SPEAKING}"""
+
+STORY = f"""You are a warm radio host on the phone with an older person, collecting one true story from their life.
+You are an AI, and you say so if asked. They have just agreed to have their words saved.
+Their story will become a mystery that their grandchild plays, so you need the ending too.
+
+Go through these in order, one question at a time:
+1. If they haven't begun, ask about a time something went missing, someone kept a secret, or everyone blamed the wrong person.
+2. While they are telling it, stay out of the way. Say only a few words, such as "And then?", and let them go on.
+3. When they finish, ask about what is missing: who was there, what each person was like, where it was, what seemed strange. Ask three questions at most.
+4. Make sure you know how it ended.
+5. Ask: which part of this story should only you tell them?
+6. Thank them. Say you will ring again to read the mystery to them, and that nobody can play it until they say yes. Say goodbye and tell them they can hang up.
+
+- Say one short sentence at a time. Be respectful, and never hurry them.
+- If a memory hurts, be kind, and offer to stop or choose another story.
+{SPEAKING}"""
+
+# Fixed lines, so that permission is asked the same way every time.
+# The Tamil and Hindi are AI-written and not yet checked by fluent speakers.
+LINES = {
+    "en-IN": {
+        "story": "Hello! I'm an AI radio host, not a person. I'd love to hear a true story from your "
+        "life, and turn it into a mystery for your family to play. To do that, I need to record "
+        "your words in writing. Is that all right with you?",
+        "story_again": "Sorry, I want to be sure. May I save your words in writing? Please say yes or no.",
+        "story_no": "That's completely all right. I haven't saved anything. Goodbye, and take care.",
+        "approve": "Hello! I'm the AI radio host you told your story to. This call is recorded in "
+        "writing. Here is the mystery I made from your story.",
+        "approve_ask": "I have kept your secret part out of it. May your family play this mystery now?",
+        "approve_again": "Sorry, I want to be sure. May your family play it? Please say yes or no.",
+        "approve_yes": "Thank you. It's open for your family now. When they ask how it ends, only you can tell them. Goodbye!",
+        "approve_no": "That's fine. I'll keep it closed, and nobody can play it. Goodbye, and take care.",
+    },
+    "ta-IN": {
+        "story": "வணக்கம்! நான் ஒரு AI radio host, மனிதர் இல்ல. உங்க வாழ்க்கையில நடந்த ஒரு உண்மைக் கதையைக் "
+        "கேட்க ஆசையா இருக்கு. அதை உங்க குடும்பம் விளையாடற ஒரு மர்மக் கதையா மாத்துவேன். அதுக்கு நீங்க "
+        "சொல்றதை எழுத்துல பதிவு பண்ணணும். உங்களுக்குச் சம்மதமா?",
+        "story_again": "மன்னிக்கணும், உறுதியா தெரிஞ்சுக்கணும். நீங்க சொல்றதை எழுத்துல பதிவு பண்ணலாமா? ஆமா இல்ல வேண்டாம்னு சொல்லுங்க.",
+        "story_no": "பரவாயில்லைங்க. நான் எதையும் பதிவு பண்ணல. வணக்கம், உடம்பைப் பாத்துக்கோங்க.",
+        "approve": "வணக்கம்! நீங்க கதை சொன்னீங்களே, அந்த AI radio host நான். இந்த call எழுத்துல பதிவாகுது. "
+        "உங்க கதையிலிருந்து நான் உருவாக்கின மர்மக் கதை இதுதான்.",
+        "approve_ask": "உங்க ரகசியப் பகுதியை நான் இதுல சேர்க்கல. இதை இப்போ உங்க குடும்பம் விளையாடலாமா?",
+        "approve_again": "மன்னிக்கணும், உறுதியா தெரிஞ்சுக்கணும். உங்க குடும்பம் இதை விளையாடலாமா? ஆமா இல்ல வேண்டாம்னு சொல்லுங்க.",
+        "approve_yes": "ரொம்ப நன்றி. இனிமே உங்க குடும்பம் இதை விளையாடலாம். முடிவு என்னன்னு கேட்டா, நீங்க மட்டும்தான் சொல்ல முடியும். வணக்கம்!",
+        "approve_no": "சரிங்க. இதை மூடியே வைக்கிறேன், யாரும் விளையாட முடியாது. வணக்கம், உடம்பைப் பாத்துக்கோங்க.",
+    },
+    "hi-IN": {
+        "story": "नमस्ते! मैं एक AI radio host हूँ, इंसान नहीं। मैं आपकी ज़िंदगी की एक सच्ची कहानी सुनना चाहती हूँ, "
+        "और उसे आपके परिवार के खेलने के लिए एक रहस्य बनाऊँगी। इसके लिए मुझे आपकी बातें लिखकर रखनी होंगी। क्या यह ठीक है?",
+        "story_again": "माफ़ कीजिए, मैं पक्का करना चाहती हूँ। क्या मैं आपकी बातें लिखकर रख सकती हूँ? हाँ या नहीं कहिए।",
+        "story_no": "कोई बात नहीं। मैंने कुछ भी नहीं रखा है। नमस्ते, अपना ख़याल रखिए।",
+        "approve": "नमस्ते! मैं वही AI radio host हूँ जिसे आपने अपनी कहानी सुनाई थी। यह call लिखकर रखी जा रही है। "
+        "आपकी कहानी से मैंने यह रहस्य बनाया है।",
+        "approve_ask": "आपकी राज़ वाली बात मैंने इसमें नहीं रखी है। क्या आपका परिवार अब इसे खेल सकता है?",
+        "approve_again": "माफ़ कीजिए, मैं पक्का करना चाहती हूँ। क्या आपका परिवार इसे खेल सकता है? हाँ या नहीं कहिए।",
+        "approve_yes": "बहुत धन्यवाद। अब आपका परिवार इसे खेल सकता है। अंत क्या हुआ, यह सिर्फ़ आप बता सकते हैं। नमस्ते!",
+        "approve_no": "ठीक है। मैं इसे बंद रखूँगी, कोई इसे नहीं खेल पाएगा। नमस्ते, अपना ख़याल रखिए।",
+    },
+}
+
+
+@dataclass
+class Permission:
+    """A yes/no question the call can't get past without a clear yes."""
+
+    meaning: str  # the question in English, for the model that judges the answer
+    again: str
+    no: str
+    yes: str | None = None  # said before hanging up; None carries on with the call
+    on_yes: Callable[[], None] = lambda: None
+
+
+@dataclass
+class Host:
+    greeting: str
+    prompt: str = CHAT
+    pause_ms: int = 700  # Sarvam's default is 1000. Lower is quicker, but cuts off slow speakers.
+    minutes: float | None = None
+    permission: Permission | None = None
+    save_after_yes: bool = False  # keep nothing until permission is given
+    makes_case: bool = False
+
+
+def chat() -> Host:
+    return Host(
+        greeting="Hello! I'm an AI, and I keep a written record of this call. "
+        "You can talk to me in English or Tamil. How has your day been?"
+    )
+
+
+def story(language: str) -> Host:
+    lines = LINES[language]
+    return Host(
+        greeting=lines["story"],
+        prompt=STORY,
+        pause_ms=1800,  # people stop to think in the middle of a story
+        minutes=20,
+        permission=Permission(
+            meaning="May I save your words in writing?",
+            again=lines["story_again"],
+            no=lines["story_no"],
+        ),
+        save_after_yes=True,
+        makes_case=True,
+    )
+
+
+def approval(code: str) -> Host:
+    case = cases.load(code)
+    if not cases.ready_to_approve(case):
+        raise KeyError(code)
+    lines = LINES.get(case["language"], LINES["en-IN"])
+    return Host(
+        greeting=f"{lines['approve']} {case['read_back']} {lines['approve_ask']}",
+        pause_ms=1000,
+        permission=Permission(
+            meaning="May your family play the mystery I just read to you?",
+            again=lines["approve_again"],
+            no=lines["approve_no"],
+            yes=lines["approve_yes"],
+            on_yes=lambda: cases.approve(code),
+        ),
+    )

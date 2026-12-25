@@ -8,7 +8,14 @@ from pathlib import Path
 from fastapi import WebSocket
 from loguru import logger
 from pipecat.audio.vad.silero import SileroVADAnalyzer
-from pipecat.frames.frames import EndFrame, Frame, TranscriptionFrame, TTSSpeakFrame
+from pipecat.frames.frames import (
+    EndFrame,
+    EndWorkerFrame,
+    Frame,
+    LLMContextFrame,
+    TranscriptionFrame,
+    TTSSpeakFrame,
+)
 from pipecat.observers.user_bot_latency_observer import UserBotLatencyObserver
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.worker import PipelineParams, PipelineWorker
@@ -27,46 +34,60 @@ from pipecat.transports.websocket.fastapi import (
     FastAPIWebsocketParams,
     FastAPIWebsocketTransport,
 )
-from pipecat.turns.user_mute import MuteUntilFirstBotCompleteUserMuteStrategy
+from pipecat.turns.user_mute import BaseUserMuteStrategy, MuteUntilFirstBotCompleteUserMuteStrategy
 from pipecat.workers.runner import WorkerRunner
 
 import config
+import sarvam
+from hosts import Host, Permission
 from languages import language_of
 
-GREETING = (
-    "Hello! I'm an AI, and I keep a written record of this call. "
-    "You can talk to me in English or Tamil. How has your day been?"
-)
+# How sure Prism must be that the caller said yes, or no, before we act on it.
+SURE = 0.8
+# How many times to ask before taking silence or confusion as a no.
+TRIES = 3
 
-PROMPT = """You are a warm, curious radio host talking to someone on the phone.
-You are an AI, and you say so if asked.
-
-- You can speak English, Tamil, Hindi, Bengali, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi and Odia.
-- Reply in the language of the caller's latest message, even if you spoke another one before. If they mix, mix naturally.
-- If they ask for a language, or ask whether you speak it, answer in that language and stay in it.
-- Write each language in its own script and English words in Latin script. Never romanise.
-- Speech-to-text makes mistakes. If one message is suddenly in a language they haven't used and makes little sense, you misheard it: stay in the language you were speaking and ask them to repeat it.
-- Say one or two short sentences, then stop or ask one question.
-- Your words are spoken aloud, so use no lists, symbols, emoji or stage directions.
-- If you didn't catch something, say so and ask again. Don't invent facts about the caller."""
-
-# How long a caller can pause before we take it as the end of their turn.
-# Sarvam's default is 1000. Lower is quicker, but cuts off slow speakers.
-PAUSE_MS = 700
+PERMISSION_QUESTIONS = {
+    "yes": "Does the `answer` clearly say yes to the `question`?",
+    "no": "Does the `answer` say no to the `question`?",
+}
 
 CALLS_DIR = Path(__file__).parent / "calls"
 
 
 class CallRecord:
-    """Writes the words and delays of a call to calls/, which git ignores."""
+    """Writes the words and delays of a call to calls/, which git ignores.
 
-    def __init__(self):
-        CALLS_DIR.mkdir(exist_ok=True)
-        self._path = CALLS_DIR / f"{datetime.now():%Y%m%d-%H%M%S-%f}.jsonl"
+    With `hold`, nothing reaches the disk until open() is called.
+    """
+
+    def __init__(self, hold: bool = False):
+        self.path = CALLS_DIR / f"{datetime.now():%Y%m%d-%H%M%S-%f}.jsonl"
+        self._held: list[str] | None = [] if hold else None
+
+    @property
+    def is_open(self) -> bool:
+        return self._held is None
+
+    def open(self) -> None:
+        held, self._held = self._held or [], None
+        for line in held:
+            self._write(line)
+
+    def discard(self) -> None:
+        if self._held is not None:
+            self._held = []
 
     def add(self, **entry) -> None:
         line = json.dumps({"at": round(time.time(), 2), **entry}, ensure_ascii=False)
-        with self._path.open("a", encoding="utf-8") as file:
+        if self._held is None:
+            self._write(line)
+        else:
+            self._held.append(line)
+
+    def _write(self, line: str) -> None:
+        CALLS_DIR.mkdir(exist_ok=True)
+        with self.path.open("a", encoding="utf-8") as file:
             file.write(line + "\n")
 
 
@@ -89,6 +110,90 @@ class Listener(FrameProcessor):
         await self.push_frame(frame, direction)
 
 
+def judge(odds: dict[str, float]) -> str:
+    if odds["yes"] >= SURE and odds["no"] < 0.5:
+        return "yes"
+    if odds["no"] >= SURE and odds["yes"] < 0.5:
+        return "no"
+    return "unclear"
+
+
+class Gate(FrameProcessor):
+    """Stands between the caller and the AI until permission is given.
+
+    Prism judges each answer. Anything but a clear yes keeps the gate shut, and
+    that includes Prism being slow or unavailable.
+    """
+
+    def __init__(self, permission: Permission, record: CallRecord):
+        super().__init__()
+        self._permission = permission
+        self._record = record
+        self._tries = 0
+        self._state = "asking"
+
+    @property
+    def closed(self) -> bool:
+        return self._state == "closed"
+
+    async def process_frame(self, frame: Frame, direction: FrameDirection):
+        await super().process_frame(frame, direction)
+        if not isinstance(frame, LLMContextFrame) or self._state == "open":
+            await self.push_frame(frame, direction)
+        elif self._state == "asking":
+            await self._judge(frame)
+
+    async def _judge(self, frame: LLMContextFrame):
+        # Everything said since we asked, as a pause can split one answer in two.
+        said = []
+        for message in reversed(frame.context.get_messages()):
+            if message["role"] != "user":
+                break
+            said.insert(0, message["content"])
+        answer = " ".join(said)
+        try:
+            odds = await sarvam.decide(
+                {"question": self._permission.meaning, "answer": answer},
+                PERMISSION_QUESTIONS,
+            )
+        except Exception as error:
+            logger.warning(f"Couldn't judge the answer, so asking again: {error!r}")
+            odds = {"yes": 0.0, "no": 0.0}
+        verdict = judge(odds)
+        logger.info(f"Permission: {verdict} {odds}")
+
+        self._tries += 1
+        if verdict == "yes":
+            self._permission.on_yes()
+            self._record.open()
+            if self._permission.yes:
+                await self._say_goodbye(self._permission.yes)
+            else:
+                self._state = "open"
+                await self.push_frame(frame)
+        elif verdict == "no" or self._tries >= TRIES:
+            self._record.discard()
+            await self._say_goodbye(self._permission.no)
+        else:
+            await self.push_frame(TTSSpeakFrame(self._permission.again))
+
+    async def _say_goodbye(self, line: str):
+        self._state = "closed"
+        await self.push_frame(TTSSpeakFrame(line))
+        await self.push_frame(EndWorkerFrame())  # hangs up once the line has been said
+
+
+class MuteOnceClosed(BaseUserMuteStrategy):
+    """Stops the caller talking over the goodbye, which would lose it."""
+
+    def __init__(self, gate: Gate):
+        super().__init__()
+        self._gate = gate
+
+    async def process_frame(self, frame: Frame) -> bool:
+        return self._gate.closed
+
+
 class Voice(SarvamTTSService):
     """Sarvam's voice, told which language each sentence is in before saying it."""
 
@@ -100,7 +205,7 @@ class Voice(SarvamTTSService):
             yield frame
 
 
-def make_ears() -> SarvamRealtimeSTTService:
+def make_ears(pause_ms: int) -> SarvamRealtimeSTTService:
     return SarvamRealtimeSTTService(
         api_key=config.SARVAM_API_KEY,
         settings=SarvamRealtimeSTTService.Settings(
@@ -108,17 +213,17 @@ def make_ears() -> SarvamRealtimeSTTService:
             language=None,  # detect it for each utterance
             mode="codemix",
             stream_type="fast",
-            silence_duration_ms=PAUSE_MS,
+            silence_duration_ms=pause_ms,
         ),
     )
 
 
-def make_brain() -> SarvamLLMService:
+def make_brain(prompt: str) -> SarvamLLMService:
     return SarvamLLMService(
         api_key=config.SARVAM_API_KEY,
         settings=SarvamLLMService.Settings(
             model=config.LLM_MODEL,
-            system_instruction=PROMPT,
+            system_instruction=prompt,
             max_tokens=200,
         ),
     )
@@ -136,15 +241,23 @@ def make_voice() -> Voice:
     )
 
 
-async def run_call(websocket: WebSocket, stream_sid: str, call_sid: str) -> None:
-    record = CallRecord()
+async def run_call(websocket: WebSocket, stream_sid: str, call_sid: str, host: Host) -> CallRecord:
+    """Hold one call, and return its record."""
+    record = CallRecord(hold=host.save_after_yes)
+    # The caller always hears that this is an AI and that we keep a record.
+    mutes = [MuteUntilFirstBotCompleteUserMuteStrategy()]
+    gates = []
+    if host.permission:
+        gate = Gate(host.permission, record)
+        gates.append(gate)
+        mutes.append(MuteOnceClosed(gate))
 
     transport = FastAPIWebsocketTransport(
         websocket=websocket,
         params=FastAPIWebsocketParams(
             audio_in_enabled=True,
             audio_out_enabled=True,
-            session_timeout=int(config.MAX_CALL_MINUTES * 60),
+            session_timeout=int((host.minutes or config.MAX_CALL_MINUTES) * 60),
             serializer=TwilioFrameSerializer(
                 stream_sid=stream_sid,
                 call_sid=call_sid,
@@ -158,8 +271,7 @@ async def run_call(websocket: WebSocket, stream_sid: str, call_sid: str) -> None
     turns = LLMContextAggregatorPair(
         context,
         user_params=LLMUserAggregatorParams(
-            # The caller always hears that this is an AI and that we keep a record.
-            user_mute_strategies=[MuteUntilFirstBotCompleteUserMuteStrategy()],
+            user_mute_strategies=mutes,
         ),
     )
     delays = UserBotLatencyObserver()
@@ -170,10 +282,11 @@ async def run_call(websocket: WebSocket, stream_sid: str, call_sid: str) -> None
                 transport.input(),
                 # Only times the delays. Sarvam decides whose turn it is.
                 VADProcessor(vad_analyzer=SileroVADAnalyzer()),
-                make_ears(),
+                make_ears(host.pause_ms),
                 Listener(record),
                 turns.user(),
-                make_brain(),
+                *gates,
+                make_brain(host.prompt),
                 make_voice(),
                 transport.output(),
                 turns.assistant(),
@@ -184,12 +297,12 @@ async def run_call(websocket: WebSocket, stream_sid: str, call_sid: str) -> None
             audio_out_sample_rate=config.PHONE_RATE,
         ),
         observers=[delays],
-        idle_timeout_secs=60,
+        idle_timeout_secs=90,
     )
 
     @transport.event_handler("on_client_connected")
     async def on_connected(_transport, _client):
-        await worker.queue_frame(TTSSpeakFrame(GREETING))
+        await worker.queue_frame(TTSSpeakFrame(host.greeting))
 
     @transport.event_handler("on_client_disconnected")
     async def on_disconnected(_transport, _client):
@@ -202,7 +315,8 @@ async def run_call(websocket: WebSocket, stream_sid: str, call_sid: str) -> None
 
     @turns.user().event_handler("on_user_turn_stopped")
     async def on_caller_spoke(_aggregator, _strategy, message):
-        logger.info(f"Caller: {message.content}")
+        if record.is_open:
+            logger.info(f"Caller: {message.content}")
         record.add(who="caller", text=message.content)
 
     @turns.assistant().event_handler("on_assistant_turn_stopped")
@@ -218,3 +332,4 @@ async def run_call(websocket: WebSocket, stream_sid: str, call_sid: str) -> None
     runner = WorkerRunner(handle_sigint=False)
     await runner.add_workers(worker)
     await runner.run()
+    return record

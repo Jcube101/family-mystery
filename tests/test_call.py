@@ -19,7 +19,10 @@ from pipecat.audio import g711
 from twilio.request_validator import RequestValidator
 
 import call
+import cases
 import config
+import hosts
+import sarvam
 import server
 
 HOST = "example.ngrok-free.app"
@@ -39,12 +42,14 @@ class FakeServices:
 
     pause_bytes = 1600  # 100 ms, to keep the tests quick
 
-    def __init__(self, heard, replies, tts_chunks=10):
+    def __init__(self, heard, replies, tts_chunks=10, decisions=()):
+        self.decisions, self.judged = list(decisions), []
         self.heard, self.replies, self.tts_chunks = list(heard), list(replies), tts_chunks
         self.stt_query, self.prompts, self.said, self.hangups = {}, [], [], []
         self.app = FastAPI()
         self.app.websocket("/stt")(self.stt)
         self.app.websocket("/tts")(self.tts)
+        self.app.post("/v2/systemone")(self.prism)
         self.app.post("/llm/chat/completions")(self.llm)
         self.app.post("/2010-04-01/Accounts/{account}/Calls/{sid}")(self.hangup)
 
@@ -118,6 +123,11 @@ class FakeServices:
 
         return StreamingResponse(stream(), media_type="text/event-stream")
 
+    async def prism(self, request: Request):
+        self.judged.append(await request.json())
+        yes, no = self.decisions.pop(0)
+        return {"answers": {"yes": {"type": "noul", "noul": yes}, "no": {"type": "noul", "noul": no}}}
+
     async def hangup(self, sid: str):
         self.hangups.append(sid)
         return {}
@@ -174,21 +184,21 @@ async def serve(app):
     return web, task, web.servers[0].sockets[0].getsockname()[1]
 
 
-async def post_voice(port, signature):
+async def post_voice(port, signature, path="/voice"):
     import aiohttp
 
     async with aiohttp.ClientSession() as session:
         async with session.post(
-            f"http://127.0.0.1:{port}/voice",
+            f"http://127.0.0.1:{port}{path}",
             data=FORM,
             headers={"Host": HOST, "X-Twilio-Signature": signature},
         ) as response:
             return response.status, await response.text()
 
 
-def signed():
+def signed(path="/voice"):
     return RequestValidator(config.TWILIO_AUTH_TOKEN).compute_signature(
-        f"https://{HOST}/voice", FORM
+        f"https://{HOST}{path}", FORM
     )
 
 
@@ -198,9 +208,10 @@ def settings(monkeypatch, tmp_path):
     monkeypatch.setattr(config, "TWILIO_ACCOUNT_SID", "AC1")
     monkeypatch.setattr(config, "TWILIO_AUTH_TOKEN", "test-token")
     monkeypatch.setattr(call, "CALLS_DIR", tmp_path)
+    monkeypatch.setattr(cases, "CASES_DIR", tmp_path / "cases")
 
 
-async def with_call(monkeypatch, services, conversation):
+async def with_call(monkeypatch, services, conversation, path="/voice"):
     fake, fake_task, fake_port = await serve(services.app)
     ours, our_task, port = await serve(server.app)
 
@@ -208,6 +219,7 @@ async def with_call(monkeypatch, services, conversation):
         return type(cls.__name__, (cls,), {"__init__": lambda self, **kw: cls.__init__(self, **where, **kw)})
 
     base = f"127.0.0.1:{fake_port}"
+    monkeypatch.setattr(config, "SARVAM_URL", f"http://{base}")
     monkeypatch.setattr(
         call, "SarvamRealtimeSTTService", aimed_at(call.SarvamRealtimeSTTService, base_url=f"ws://{base}/stt")
     )
@@ -220,7 +232,7 @@ async def with_call(monkeypatch, services, conversation):
     )
 
     try:
-        status, twiml = await post_voice(port, signed())
+        status, twiml = await post_voice(port, signed(path), path)
         assert status == 200
         assert f'<Stream url="wss://{HOST}/ws">' in twiml
         token = re.search(r'name="pass" value="([^"]+)"', twiml)[1]
@@ -329,7 +341,121 @@ def test_strangers_are_refused():
 
 
 def test_a_pass_works_once():
-    token = server.issue_pass("CA9")
+    token = server.issue_pass("CA9", hosts.chat())
     assert not server.use_pass("CA8", token)
     assert server.use_pass("CA9", token)
     assert not server.use_pass("CA9", token)
+
+
+YES, NO, UNCLEAR = (0.95, 0.02), (0.03, 0.96), (0.5, 0.4)
+
+
+async def answer(caller, services, times=1):
+    """Hear the opening, then answer the permission question."""
+    await until(lambda: caller.audio >= 10, "the opening")
+    await asyncio.sleep(1.5)
+    for turn in range(1, times + 1):
+        await caller.say_something()
+        await until(lambda: len(services.judged) == turn, "the answer to be judged")
+        await asyncio.sleep(1.5)
+
+
+def test_a_story_is_saved_only_after_a_yes(monkeypatch, tmp_path):
+    made = []
+
+    async def make(path):
+        made.append(path)
+        raise ValueError("not in this test")
+
+    monkeypatch.setattr(cases, "make", make)
+    services = FakeServices(
+        heard=[("Hmm?", "en-IN"), ("Yes.", "en-IN")],
+        replies=["Did something ever go missing?"],
+        decisions=[UNCLEAR, YES],
+    )
+    held = []
+
+    async def conversation(caller):
+        await answer(caller, services)
+        held.append(list(tmp_path.glob("*.jsonl")))
+        await caller.say_something()
+        await until(lambda: services.prompts, "the interview to begin")
+        await asyncio.sleep(1.5)
+
+    asyncio.run(with_call(monkeypatch, services, conversation, "/story?language=en-IN"))
+    assert held == [[]]
+    assert services.judged[1]["state"]["answer"] == "Yes."
+    assert services.stt_query["silence_duration_ms"] == "1800"
+    assert [line["who"] for line in record(tmp_path) if "who" in line][:2] == ["ai", "caller"]
+    assert len(made) == 1
+
+
+@pytest.mark.parametrize("decisions", [[NO], [UNCLEAR] * 3])
+def test_without_a_yes_nothing_is_saved(monkeypatch, tmp_path, decisions):
+    services = FakeServices(
+        heard=[("Mm.", "en-IN")] * 3, replies=[], decisions=decisions, tts_chunks=5
+    )
+
+    async def conversation(caller):
+        await answer(caller, services, len(decisions) - 1)
+        before = caller.audio
+        await caller.say_something()
+        await until(lambda: services.hangups, "the hang-up")
+        assert caller.audio >= before + 12  # half a second, the whole goodbye
+
+    asyncio.run(with_call(monkeypatch, services, conversation, "/story?language=ta-IN"))
+    assert "பதிவு பண்ணல" in services.said[-1][1]
+    assert not services.prompts
+    assert not list(tmp_path.glob("*.jsonl"))
+
+
+def draft_case(**changes):
+    case = {
+        "code": "1210",
+        "status": "draft",
+        "problem": None,
+        "language": "en-IN",
+        "read_back": "It is called The Missing Tiffin.",
+        "title": "The Missing Tiffin",
+        **changes,
+    }
+    (cases.CASES_DIR / "1210").mkdir(parents=True)
+    cases.save("1210", case)
+
+
+@pytest.mark.parametrize("decision, status", [(YES, "approved"), (NO, "draft")])
+def test_only_a_yes_opens_a_case(monkeypatch, decision, status):
+    draft_case()
+    services = FakeServices(heard=[("Well.", "en-IN")], replies=[], decisions=[decision])
+
+    async def conversation(caller):
+        await answer(caller, services)
+        await until(lambda: services.hangups, "the hang-up")
+
+    asyncio.run(with_call(monkeypatch, services, conversation, "/approve?code=1210"))
+    assert "The Missing Tiffin" in " ".join(text for _, text in services.said)
+    assert cases.load("1210")["status"] == status
+
+
+def test_no_answer_from_prism_is_not_a_yes(monkeypatch):
+    draft_case()
+    services = FakeServices(heard=[("Yes.", "en-IN")] * 3, replies=[])
+
+    async def broken(*_):
+        services.judged.append(None)
+        raise TimeoutError
+
+    monkeypatch.setattr(sarvam, "decide", broken)
+
+    async def conversation(caller):
+        await answer(caller, services, 3)
+        await until(lambda: services.hangups, "the hang-up")
+
+    asyncio.run(with_call(monkeypatch, services, conversation, "/approve?code=1210"))
+    assert cases.load("1210")["status"] == "draft"
+
+
+def test_a_leaky_case_cannot_be_read_out():
+    draft_case(problem="The case gives away the secret detail.")
+    with pytest.raises(KeyError):
+        hosts.approval("1210")

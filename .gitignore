@@ -5,6 +5,7 @@
 
 # Anything from a real call
 calls/
+cases/
 *.db
 *.sqlite*
 *.wav

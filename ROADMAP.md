@@ -20,10 +20,16 @@
   - [ ] Tamil and English mixed in one sentence is understood reliably (same)
   - [ ] the reply follows a change of language, including a request for Hindi
 
-## 2. Story in, case out 📋
+## 2. Story in, case out 🚧
 
-- The story call, consent and the read-back for approval
-- A story becomes characters, clues and a sealed ending
+- Built and tested with stand-ins: the story call, consent, case writing, the leak check and the approval call
+- **Done when,** on real calls with a made-up story:
+  - [ ] a yes starts the interview, and a no hangs up with nothing saved
+  - [ ] the host lets a slow storyteller finish, and asks what only they should tell
+  - [ ] a case comes out that is worth playing and doesn't leak
+  - [ ] the read-back sounds right in Tamil, and a yes approves the case
+- A fluent speaker checks the fixed Tamil and Hindi lines in `hosts.py`
+- The storyteller can ask for changes
 - Always-on home for the app, off the laptop
 
 ## 3. Characters who keep a secret 📋
@@ -48,6 +54,7 @@
 
 ## Changelog
 
+- **2026-12-25:** Added the story call, case writing and the approval call. Not tried on a real call yet.
 - **2026-12-25:** Second real call, in Tamil and English. Reply language now follows the caller's latest
   message and covers every language the voice speaks. Detected languages are saved with the record.
 - **2026-12-25:** First real call: a short chat in English, with the app ringing the phone.

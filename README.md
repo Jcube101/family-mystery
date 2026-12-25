@@ -13,7 +13,10 @@ you talk over it, and typically replies in about 1.2 seconds.
 
 **Being improved:** Tamil and mixed speech are sometimes misheard.
 
-**Not built yet:** stories, characters and the mystery.
+**Built, not tried on a real call yet:** a storyteller tells a story, the app turns it into a case, and
+the storyteller approves it.
+
+**Not built yet:** the characters, and playing the mystery.
 
 ## How a call works
 
@@ -30,7 +33,10 @@ If you talk over the AI, it stops and listens.
 | File | What it does |
 | --- | --- |
 | `server.py` | Answers Twilio. Refuses anything Twilio didn't sign. |
-| `call.py` | One conversation, from hearing to speaking |
+| `call.py` | One conversation, from hearing to speaking. Holds the gate that waits for a yes. |
+| `hosts.py` | What the host says on a chat, a story call and an approval call |
+| `cases.py` | Turns a story into a case, with its ending in a separate file |
+| `sarvam.py` | Sarvam's yes/no decisions (Prism) and case writing (105B) |
 | `languages.py` | Picks the voice's language from the script of each sentence |
 | `phone.py` | Points your Twilio number at the app, or has it call you |
 | `check.py` | Tests your keys and the voice without a phone call |
@@ -72,6 +78,27 @@ You need Python 3.12, a Sarvam API key, a Twilio number on a paid account, and
 
 If ngrok gives you a new address later, repeat step 5.
 
+## Make a case
+
+Use a made-up story while testing. Leave `server.py` and ngrok running, as above.
+
+1. Ring the storyteller. Use `ta-IN` for a Tamil opening, `hi-IN` for Hindi, or leave it out for English:
+   ```powershell
+   .venv\Scripts\python phone.py story https://your-address.ngrok-free.app +919800000000 --language ta-IN
+   ```
+   The host asks for permission first. Without a clear yes it saves nothing and hangs up.
+2. After the call, the server window says `Case ready` with a four-digit code. If it says there is no case
+   yet, it gives you the command to try again.
+3. Read `cases/<code>/case.json`. The ending is in `sealed.json` beside it.
+4. Ring the storyteller to read it back and ask if the family may play it:
+   ```powershell
+   .venv\Scripts\python phone.py approve https://your-address.ngrok-free.app +919800000000 1210
+   ```
+5. See which cases are approved:
+   ```powershell
+   .venv\Scripts\python cases.py list
+   ```
+
 On a Mac or Linux, use `python3 -m venv .venv`, `.venv/bin/python` and `cp`.
 
 ## Privacy
@@ -79,6 +106,9 @@ On a Mac or Linux, use `python3 -m venv .venv`, `.venv/bin/python` and `cp`.
 - The AI says it is an AI, and that it keeps a written record, before the caller can speak.
 - That record is the words, the detected languages and the reply delays, in `calls/` on your computer. Git ignores
   the folder. Call audio isn't saved. Delete the files when you don't need them.
+- On a story call, nothing is saved until the caller clearly says yes. After that, the case and its ending go
+  to `cases/`, which Git also ignores.
+- A case stays closed until its storyteller says yes to it on an approval call.
 - Audio and text pass through Twilio and Sarvam to make the call work.
 - No real family stories, recordings or names belong in this repo.
 
