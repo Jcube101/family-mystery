@@ -1,5 +1,5 @@
 // The steel tiffin carrier: three boxes for the suspects, and a last one that stays shut.
-import * as T from "./vendor/three-0.188.min.js";
+import * as T from "/web/vendor/three-0.188.min.js";
 
 const RADIUS = 1, HEIGHT = 0.86, STEP = 0.845;
 const BOTTOM = 3;

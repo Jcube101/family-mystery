@@ -71,6 +71,9 @@ Decisions with their reasons, and surprises worth not repeating.
 - **Delays over 14 real turns:** 1.24 seconds in the middle, 1.11 to 1.61 overall. The 0.7 second
   pause that ends a turn is more than half of that, so it is the first thing to tune.
 
+- **A fix to the page didn't reach people who had already opened it.** Cloudflare replaced our "check every time"
+  with "keep for four hours". The page's files now sit under a name that changes whenever they do.
+
 ## Still unknown
 
 - Whether Prism scores a spoken Tamil yes above 0.8. Typed ones pass: "சரிம்மா, பண்ணிக்கோ" got 0.91 and

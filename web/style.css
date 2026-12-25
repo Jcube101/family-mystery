@@ -1,9 +1,9 @@
 /* Drawn from Indian railway station boards: yellow enamel, black letters, every name in three scripts. */
-@font-face{font-family:Anek;src:url(fonts/anek-latin.woff2) format("woff2");font-weight:100 800;font-stretch:75% 125%;font-display:swap}
-@font-face{font-family:Anek Title;src:url(fonts/anek-tamil-title.woff2) format("woff2");font-weight:800;font-display:swap;unicode-range:U+0B80-0BFF}
-@font-face{font-family:Anek Title;src:url(fonts/anek-devanagari-title.woff2) format("woff2");font-weight:800;font-display:swap;unicode-range:U+0900-097F}
-@font-face{font-family:Anek Tamil;src:url(fonts/anek-tamil.woff2) format("woff2");font-weight:100 800;font-display:swap;unicode-range:U+0B80-0BFF}
-@font-face{font-family:Anek Hindi;src:url(fonts/anek-devanagari.woff2) format("woff2");font-weight:100 800;font-display:swap;unicode-range:U+0900-097F}
+@font-face{font-family:Anek;src:url(/web/fonts/anek-latin.woff2) format("woff2");font-weight:100 800;font-stretch:75% 125%;font-display:swap}
+@font-face{font-family:Anek Title;src:url(/web/fonts/anek-tamil-title.woff2) format("woff2");font-weight:800;font-display:swap;unicode-range:U+0B80-0BFF}
+@font-face{font-family:Anek Title;src:url(/web/fonts/anek-devanagari-title.woff2) format("woff2");font-weight:800;font-display:swap;unicode-range:U+0900-097F}
+@font-face{font-family:Anek Tamil;src:url(/web/fonts/anek-tamil.woff2) format("woff2");font-weight:100 800;font-display:swap;unicode-range:U+0B80-0BFF}
+@font-face{font-family:Anek Hindi;src:url(/web/fonts/anek-devanagari.woff2) format("woff2");font-weight:100 800;font-display:swap;unicode-range:U+0900-097F}
 
 :root{
   --yellow:#ffc60b; --ink:#17130c; --enamel:#fff8e4;

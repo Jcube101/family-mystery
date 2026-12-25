@@ -31,7 +31,7 @@ export async function call(language, on) {
     try { reply = await fetch(`/talk?language=${language}`, { method: "POST" }); } catch { throw new Problem("broken"); }
     if (!reply.ok) throw new Problem((await reply.json().catch(() => ({}))).problem ?? "broken");
     const pass = await reply.json();
-    await sound.audioWorklet.addModule("/web/microphone.js");
+    await sound.audioWorklet.addModule(new URL("microphone.js", import.meta.url));
     if (on.cancelled()) throw new Problem("cancelled");
 
     const meter = sound.createAnalyser();

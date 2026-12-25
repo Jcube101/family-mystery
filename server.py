@@ -255,8 +255,23 @@ def is_signed_in(request: Request) -> bool:
     return hmac.compare_digest(request.cookies.get("switch", "").encode(), signed_in_cookie().encode())
 
 
+def page_files() -> str:
+    """Where the page's files are, under a name that changes when any of them does.
+
+    Cloudflare tells browsers to keep files for hours, so a fix would otherwise take that long to show.
+    """
+    changes = sorted((path.name, path.stat().st_mtime_ns) for path in WEB.iterdir() if path.is_file())
+    return f"/web/v-{hashlib.sha256(repr(changes).encode()).hexdigest()[:10]}"
+
+
+class PageFiles(StaticFiles):
+    def get_path(self, scope) -> str:
+        first, _, rest = super().get_path(scope).replace("\\", "/").partition("/")
+        return rest if first.startswith("v-") and rest else super().get_path(scope)
+
+
 def switch_page(name: str, status: int = 200, **words) -> Response:
-    page = Template((WEB / name).read_text(encoding="utf-8")).substitute(words)
+    page = Template((WEB / name).read_text(encoding="utf-8")).substitute(words, web=page_files())
     return HTMLResponse(page, status, headers={"Cache-Control": "no-store"})
 
 
@@ -320,8 +335,8 @@ async def page_headers(request: Request, call_next):
         "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
     )
     if request.url.path.startswith("/web/"):
-        # Fonts and three.js never change under one name. The rest is checked for a new version each time.
-        fixed = request.url.path.startswith(("/web/fonts/", "/web/vendor/"))
+        # These never change under one name. Anything else is checked for a new version each time.
+        fixed = request.url.path.startswith(("/web/fonts/", "/web/vendor/", "/web/v-"))
         reply.headers["Cache-Control"] = "public, max-age=2592000" if fixed else "no-cache"
     return reply
 
@@ -329,11 +344,12 @@ async def page_headers(request: Request, call_next):
 @app.api_route("/", methods=["GET", "HEAD"])
 async def home(request: Request):
     # A shared link needs the picture's full address.
-    page = (WEB / "index.html").read_text(encoding="utf-8").replace("$base", html.escape(str(request.base_url)[:-1]))
-    return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
+    words = {"base": html.escape(str(request.base_url)[:-1]), "web": page_files()}
+    page = Template((WEB / "index.html").read_text(encoding="utf-8"))
+    return HTMLResponse(page.substitute(words), headers={"Cache-Control": "no-cache"})
 
 
-app.mount("/web", StaticFiles(directory=WEB))
+app.mount("/web", PageFiles(directory=WEB))
 
 
 if __name__ == "__main__":

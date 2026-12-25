@@ -3,6 +3,7 @@
 import asyncio
 import json
 import math
+import re
 
 import aiohttp
 import pytest
@@ -201,7 +202,13 @@ def test_an_unapproved_case_is_not_offered(web):
 def test_the_page_and_its_files(web):
     page = web.get("/")
     assert page.status_code == 200 and "$" not in page.text
+    files = server.page_files()
     assert 'content="https://testserver/web/share.jpg"' in page.text
+    assert "max-age" in web.get(f"{files}/style.css").headers["cache-control"]
+    for path in re.findall(r'(?:href|src)="(/web/[^"]+)"', page.text):
+        assert web.get(path).status_code == 200, path
+    assert web.get("/web/v-old/../../server.py").status_code == 404
+    assert web.get("/web/v-old/%2e%2e/server.py").status_code == 404
     for path in ("style.css", "page.js", "talk.js", "tiffin.js", "microphone.js", "share.jpg", "icon.svg"):
         assert web.get(f"/web/{path}").status_code == 200, path
 
