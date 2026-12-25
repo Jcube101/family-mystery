@@ -455,12 +455,12 @@ async def run_call(websocket: WebSocket, stream_sid: str, call_sid: str, host: H
     @turns.user().event_handler("on_user_turn_stopped")
     async def on_caller_spoke(_aggregator, _strategy, message):
         if record.is_open:
-            logger.info(f"Caller: {message.content}")
+            logger.debug(f"Caller: {message.content}")
         record.add(who="caller", text=message.content)
 
     @turns.assistant().event_handler("on_assistant_turn_stopped")
     async def on_ai_spoke(_aggregator, message):
-        logger.info(f"AI: {message.content}")
+        logger.debug(f"AI: {message.content}")
         record.add(who="ai", text=message.content, interrupted=message.interrupted)
 
     @delays.event_handler("on_latency_measured")

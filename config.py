@@ -28,6 +28,9 @@ CAST_VOICES = {
 # Caps what a forgotten or unwanted call can cost.
 MAX_CALL_MINUTES = float(os.getenv("MAX_CALL_MINUTES") or 10)
 
+# DEBUG prints callers' words in the server window, and to the system log when run as a service.
+LOG_LEVEL = os.getenv("LOG_LEVEL") or "INFO"
+
 # Twilio's phone audio is always 8 kHz.
 PHONE_RATE = 8000
 

@@ -1,0 +1,17 @@
+# A systemd user service, for a Linux machine that is always on.
+# Copy to ~/.config/systemd/user/ and see "Keep it running" in the README.
+[Unit]
+Description=Family mystery phone line
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/projects/family-mystery
+ExecStart=%h/projects/family-mystery/.venv/bin/python server.py
+Restart=always
+RestartSec=3
+# Calls, cases and .env are for this user only.
+UMask=0077
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=default.target

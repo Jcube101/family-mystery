@@ -128,6 +128,22 @@ Use a made-up story while testing. Leave `server.py` and ngrok running, as above
 
 On a Mac or Linux, use `python3 -m venv .venv`, `.venv/bin/python` and `cp`.
 
+## Keep it running
+
+On a Linux machine that is always on, such as a Raspberry Pi 5 with a 64-bit system, clone the repo to
+`~/projects/family-mystery`, install it as above, and then:
+
+```
+chmod 600 .env
+mkdir -p ~/.config/systemd/user && cp deploy/family-mystery.service ~/.config/systemd/user/
+systemctl --user daemon-reload && systemctl --user enable --now family-mystery
+curl http://127.0.0.1:8026/health
+```
+
+The app listens on that machine only. Put a tunnel in front of it and let through only `/voice`, `/ws`,
+`/chat`, `/story`, `/approve` and `/play`. Don't add a login page in front of them: Twilio can't sign in,
+and the app checks Twilio's signature itself. Then run `phone.py point` with the new address.
+
 ## Privacy
 
 - The AI says it is an AI, and that it keeps a written record, before the caller can speak.
@@ -138,6 +154,7 @@ On a Mac or Linux, use `python3 -m venv .venv`, `.venv/bin/python` and `cp`.
 - Anyone who rings and gives an approved case's four-digit code can play it. A call ends after three wrong
   codes, but codes can still be guessed, so don't approve a story you wouldn't want a stranger to hear.
 - A case stays closed until its storyteller says yes to it on an approval call.
+- The server window doesn't show what callers say unless you set `LOG_LEVEL=DEBUG`.
 - Audio and text pass through Twilio and Sarvam to make the call work.
 - No real family stories, recordings or names belong in this repo.
 

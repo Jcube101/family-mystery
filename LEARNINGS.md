@@ -33,6 +33,8 @@ Decisions with their reasons, and surprises worth not repeating.
 
 ## Surprises
 
+- **The server log broke our own promise.** Pipecat's debug log prints every word a caller says, so on a
+  story call it held words from before they agreed. It is now off unless you ask for it.
 - **Prism kept callers with the character they wanted to leave.** "I want to talk to Joe", said to the
   professor, scored 0.93 for the professor. Plain requests are now matched by name, before Prism's view.
 - **Told to follow the caller's language, the AI still answered Hindi in Tamil.** Sarvam had heard the

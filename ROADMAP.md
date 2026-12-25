@@ -70,6 +70,7 @@
 
 ## Changelog
 
+- **2026-12-26:** Added a service file for running off the laptop. Callers' words no longer go to the server log.
 - **2026-12-26:** Case codes worked on a real call, both spoken and keyed in.
 - **2026-12-25:** Ring the number and give a case code, by voice or keypad, to play.
 - **2026-12-25:** First real play, typed and by phone. Fixed two faults it showed: asking for another

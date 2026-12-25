@@ -5,6 +5,7 @@ Only calls Twilio has signed for can open that stream.
 """
 
 import secrets
+import sys
 import time
 
 import uvicorn
@@ -147,4 +148,7 @@ async def write_case(path) -> None:
 
 if __name__ == "__main__":
     config.require("SARVAM_API_KEY", "TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN")
+    # Pipecat's debug log holds everything a caller says, even before they agree to it being kept.
+    logger.remove()
+    logger.add(sys.stderr, level=config.LOG_LEVEL)
     uvicorn.run(app, host="127.0.0.1", port=config.PORT)
