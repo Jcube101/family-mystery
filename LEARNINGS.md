@@ -48,7 +48,8 @@ Decisions with their reasons, and surprises worth not repeating.
 
 ## Still unknown
 
-- Whether Prism scores a natural Tamil yes, such as "சரிம்மா", above 0.8 on phone audio.
+- Whether Prism scores a spoken Tamil yes above 0.8. Typed ones pass: "சரிம்மா, பண்ணிக்கோ" got 0.91 and
+  "ஆமா" got 0.94, a refusal got 0.96 for no, and a question back got neither.
 - Whether Sarvam 105B follows a JSON schema. Its docs don't say, so we also ask in words, check the
   result and try up to three times.
 - How good the cases are. No real model has written one yet.
