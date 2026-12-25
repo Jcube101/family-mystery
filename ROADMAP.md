@@ -1,6 +1,6 @@
 # Roadmap
 
-**Living document**, kept by Job and Claude Code sessions. Last updated: 2026-12-25.
+**Living document**, kept by Job and Claude Code sessions. Last updated: 2026-12-26.
 
 | Symbol | Meaning |
 | --- | --- |
@@ -37,7 +37,8 @@
 
 - Built and tested with stand-ins: all of the list below
 - **Done when,** on a real call:
-  - [ ] someone rings the number, gives a code and plays, with no help from the laptop
+  - [x] a caller gives a code, spoken or keyed in, and the case starts
+  - [ ] the same with the app off the laptop
   - [ ] three voices are easy to tell apart, and sound natural in Tamil
   - [ ] saying a name switches to that character
   - [ ] fair questions open clues, and vague ones don't
@@ -69,7 +70,8 @@
 
 ## Changelog
 
-- **2026-12-25:** Ring the number and give a case code, by voice or keypad, to play. Not tried on a real call yet.
+- **2026-12-26:** Case codes worked on a real call, both spoken and keyed in.
+- **2026-12-25:** Ring the number and give a case code, by voice or keypad, to play.
 - **2026-12-25:** First real play, typed and by phone. Fixed two faults it showed: asking for another
   character didn't switch, and the storyteller had been made a character.
 - **2026-12-25:** Added the characters: their own voices, clues that open with the right question, and a
