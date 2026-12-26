@@ -518,7 +518,7 @@ def test_playing_a_case(monkeypatch):
 
     asyncio.run(with_call(monkeypatch, services, conversation, "/play?code=1210"))
     assert json.loads(services.stt_query["keyterms"]) == [*names, "Paati"]
-    assert "Another man was on duty" in services.prompts[0][0]["content"]
+    assert "Another man was on duty" in services.prompts[0][-1]["content"]
     assert services.voices[0] == config.TTS_VOICE and set(services.voices[1:]) == {"v1"}
     spoken = " ".join(text for _, text in services.said)
     assert "another man was there" in spoken and "ask Paati" in spoken and "college" not in spoken

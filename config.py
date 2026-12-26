@@ -14,6 +14,7 @@ TWILIO_NUMBER = os.getenv("TWILIO_NUMBER", "")
 SARVAM_URL = "https://api.sarvam.ai"
 STT_MODEL = "saaras:v4"
 LLM_MODEL = os.getenv("LLM_MODEL") or "sarvam-105b-conversations"
+VARIETY = 0.4  # discourages the AI from repeating itself (its "frequency penalty")
 WRITER_MODEL = "sarvam-105b"  # slower and more careful, for turning a story into a case
 TTS_MODEL = "bulbul:v4-flash"
 TTS_VOICE = os.getenv("TTS_VOICE") or "aparna_en_companion"

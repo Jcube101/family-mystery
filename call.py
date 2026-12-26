@@ -371,6 +371,7 @@ def make_brain() -> SarvamLLMService:
         settings=SarvamLLMService.Settings(
             model=config.LLM_MODEL,
             max_tokens=200,
+            frequency_penalty=config.VARIETY,
         ),
     )
 

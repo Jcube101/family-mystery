@@ -62,9 +62,9 @@ def test_a_clue_waits_for_the_right_question_to_the_right_person(monkeypatch):
     assert fact not in ask(g, messages, "Murugan, hello there.")[0]["content"]
     assert not g.opened
     prism(monkeypatch, "Murugan", clue_0=0.9)
-    assert "Tell them this now" in ask(g, messages, "Who took the lunch?")[0]["content"]
+    assert fact in ask(g, messages, "Who took the lunch?")[-1]["content"]
     prism(monkeypatch, "Murugan")
-    assert f"have told them: {fact}" in ask(g, messages, "I see, and then?")[0]["content"]
+    assert f"already told them, and stand by it: {fact}" in ask(g, messages, "I see, and then?")[0]["content"]
 
 
 def test_characters_hear_only_their_own_conversation(monkeypatch):
@@ -134,6 +134,9 @@ def test_only_approved_cases_play():
         ("What did you tell Joe?", None),
         ("Did you talk to Joe?", None),
         ("Joey was there?", None),
+        ("Profesor", "Professor"),
+        ("Joe. Meenakshi akka.", "Meenakshi Akka"),
+        ("Naan Joe kitta pesanum.", "Joe"),
         ("Who are you?", None),
     ],
 )
@@ -147,3 +150,40 @@ def test_asking_for_someone_beats_prism(monkeypatch):
     prism(monkeypatch, "Murugan")
     ask(g, [], "I want to talk to Selvam.")
     assert g.speaker == "Selvam" and g.voice == "c"
+
+
+def test_the_second_name_called_wins(monkeypatch):
+    g = game()
+    prism(monkeypatch, "Meenakshi Akka")
+    messages = [{"role": "user", "content": "Meenakshi Akka"}]
+    prompt = ask(g, messages, "Selvam.")
+    assert g.speaker == "Selvam" and "only called your name" in prompt[-1]["content"]
+
+
+def test_asking_for_the_storyteller_reaches_the_host(monkeypatch):
+    g = game()
+    g.who = "Murugan"
+    prism(monkeypatch, "Murugan")
+    prompt = ask(g, [], "I'd love to talk to Paati.")
+    assert g.speaker == play.HOST and "Murugan. What helps: Asked who" in prompt[0]["content"]
+
+
+def test_mentioning_dad_does_not_switch(monkeypatch):
+    async def unsure(state, questions, timeout):
+        return {"who": {"Selvam": 0.6, "Murugan": 0.4}, "theory": 0}
+
+    monkeypatch.setattr(sarvam, "decide", unsure)
+    g = game()
+    g.who = "Murugan"
+    ask(g, [], "Did you see my dad?")
+    assert g.speaker == "Murugan"
+
+
+def test_a_dodged_clue_can_be_asked_for_again(monkeypatch):
+    g, messages = game(), []
+    prism(monkeypatch, "Selvam", clue_5=0.9)
+    ask(g, messages, "Selvam, what was in the carrier?")
+    assert g.opened == [5]
+    prism(monkeypatch, told=0.1)
+    assert asyncio.run(g.safe("I don't remember.")) == "I don't remember."
+    assert not g.opened

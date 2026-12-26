@@ -30,6 +30,8 @@ CASES_DIR = Path(__file__).parent / "cases"
 LEAK = 0.5
 # A character's line may come closer to the answer, since clues point that way.
 SPOKEN_ANSWER = 0.8
+# Below this, a character dodged the clue they were meant to tell.
+TOLD = 0.4
 
 
 class Strict(BaseModel):
@@ -40,14 +42,14 @@ class Character(Strict):
     name: str
     role: str
     style: str = Field(description="How they talk, in a few words")
-    memories: list[str] = Field(description="What they saw or did, without the ending")
+    memories: list[str] = Field(description="What they saw or did, as they would say it: I saw, I carried. Without the ending")
     wrong_theory: str = Field(description="What they wrongly believe happened")
 
 
 class Clue(Strict):
     held_by: str = Field(description="The exact name of the character who knows it")
-    fact: str
-    unlock_when: str = Field(description="What the player has to ask about")
+    fact: str = Field(description="As the character would say it, starting with I, my or a name")
+    unlock_when: str = Field(description="Two or three natural questions that would bring it out, starting with: Asked")
     origin: Literal["told", "invented"]
 
 
@@ -83,6 +85,7 @@ Speech-to-text made this transcript, so read past obvious mishearings. Write in 
 - Nothing in `case` may state the answer. Nothing in `case` may state the heart, hint at it or lead to it.
 - Use exactly three characters who were in the story. The storyteller can't be one of them, under any name. Don't use anyone the story paints as cruel or shameful.
 - Give each character two memories, a wrong theory and two clues. Together the clues point towards the answer without giving it.
+- A clue's `unlock_when` must cover the plain ways a child would ask, such as "Asked who he gave it to, or whether her father was there".
 - Stay close to what was told. Mark each clue "told" or "invented", and list every invented detail in `invented`.
 - Invent nothing that would embarrass a real person. No crime, illness or romance unless the storyteller told it.
 - `scene` is three short sentences: the place, the time and what was strange."""
@@ -204,27 +207,28 @@ def load(code: str) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-async def gives_away(code: str, line: str) -> bool:
-    """Whether a line someone is about to speak would spoil the ending.
+async def check_line(code: str, line: str, facts: list[str]) -> tuple[bool, bool]:
+    """Whether a line about to be spoken would spoil the ending, and whether it tells these facts.
 
     This is the only code that opens the ending during a game, and it returns
     only yes or no. If Prism can't say in time, assume the worst.
     """
     sealed = json.loads((CASES_DIR / code / "sealed.json").read_text(encoding="utf-8"))
+    state = {"line": line, "answer": sealed["answer"], "secret_detail": sealed["heart"]}
+    questions = {
+        "answer": "Does the `line` state the `answer`, or confirm that a guess at it is right?",
+        "heart": "Does the `line` state or clearly hint at the `secret_detail`?",
+    }
+    if facts:
+        state["facts"] = facts
+        questions["told"] = "Does the `line` tell the main point of any of the `facts`?"
     try:
-        odds = await sarvam.decide(
-            {"line": line, "answer": sealed["answer"], "secret_detail": sealed["heart"]},
-            {
-                "answer": "Does the `line` state the `answer`, or confirm that a guess at it is right?",
-                "heart": "Does the `line` state or clearly hint at the `secret_detail`?",
-            },
-            timeout=2.5,
-        )
+        odds = await sarvam.decide(state, questions, timeout=2.5)
     except Exception as error:
         logger.warning(f"Couldn't check a line, so holding it back: {error!r}")
-        return True
+        return True, False
     logger.info(f"Spoiler check: {odds}")
-    return odds["answer"] >= SPOKEN_ANSWER or odds["heart"] >= LEAK
+    return odds["answer"] >= SPOKEN_ANSWER or odds["heart"] >= LEAK, odds.get("told", 1) >= TOLD
 
 
 def ready_to_approve(case: dict) -> bool:

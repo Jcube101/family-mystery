@@ -14,7 +14,7 @@
       "role": "Station porter who carries the lunch",
       "style": "Proud, chatty, a little defensive",
       "memories": [
-        "He carried the tiffin to the cabin and back every day.",
+        "I carried the tiffin from Kamala's house to the signal cabin every day, and carried it home again.",
         "On Friday it weighed the same going home as it did going out."
       ],
       "wrong_theory": "Father and daughter had quarrelled."
@@ -24,18 +24,18 @@
       "role": "Flower seller at the colony gate",
       "style": "Warm, teasing, answers a question with a question",
       "memories": [
-        "She sees everyone who passes the gate.",
-        "She smiled at Kamala that evening and said nothing."
+        "I see everyone who passes the colony gate.",
+        "I smiled at Kamala that evening and said nothing."
       ],
-      "wrong_theory": "None. She says some things are not hers to tell."
+      "wrong_theory": "You won't say. Some things are not yours to tell."
     },
     {
       "name": "Selvam",
       "role": "Kamala's brother, 10",
       "style": "Fast, excitable, easily bribed",
       "memories": [
-        "He shouted at Kamala not to touch the carrier.",
-        "He had a lemon sweet in his mouth."
+        "I shouted at my sister Kamala not to touch the carrier.",
+        "I had a lemon sweet in my mouth when I shouted."
       ],
       "wrong_theory": "The carrier was haunted."
     }
@@ -43,32 +43,32 @@
   "clues": [
     {
       "held_by": "Murugan",
-      "fact": "Her father was not in the signal cabin at lunch. Another man was on duty.",
-      "unlock_when": "Asked whether he gave the lunch to her father",
+      "fact": "Kamala's father was not in the signal cabin at lunch. Another man was on duty, so I left the tiffin with him.",
+      "unlock_when": "Asked who he gave the lunch to, who was in the cabin, or whether her father was there",
       "origin": "invented"
     },
     {
       "held_by": "Murugan",
-      "fact": "Her father got off the town bus that evening and kept the carrier for a few minutes before Murugan took it home.",
-      "unlock_when": "Asked where her father was, or when he came back",
+      "fact": "Her father got off the town bus that evening. He kept the carrier for a few minutes before I took it home.",
+      "unlock_when": "Asked where her father was, when he came back, or whether her father touched the carrier",
       "origin": "invented"
     },
     {
       "held_by": "Meenakshi Akka",
-      "fact": "That morning her father asked which bus goes to the big offices in town.",
-      "unlock_when": "Asked about her father that morning",
+      "fact": "That morning Kamala's father asked me which bus goes to the big offices in town.",
+      "unlock_when": "Asked about her father that morning, whether he spoke to her, or where he was going",
       "origin": "invented"
     },
     {
       "held_by": "Meenakshi Akka",
       "fact": "Her father's wrist was bare. He said his watch was being repaired, but the repair shop is shut on Fridays.",
-      "unlock_when": "Asked about the watch, or how he looked",
+      "unlock_when": "Asked about his watch, how he looked, or what was different about him",
       "origin": "told"
     },
     {
       "held_by": "Selvam",
-      "fact": "His father gave him lemon sweets to keep quiet.",
-      "unlock_when": "Asked about the sweets",
+      "fact": "My father gave me lemon sweets to keep quiet.",
+      "unlock_when": "Asked where the sweet came from, or who told him to keep quiet",
       "origin": "invented"
     },
     {
@@ -79,10 +79,10 @@
     }
   ],
   "invented": [
-    "Her father was not in the signal cabin at lunch. Another man was on duty.",
-    "Her father got off the town bus that evening and kept the carrier for a few minutes before Murugan took it home.",
-    "That morning her father asked which bus goes to the big offices in town.",
-    "His father gave him lemon sweets to keep quiet.",
+    "Kamala's father was not in the signal cabin at lunch. Another man was on duty, so I left the tiffin with him.",
+    "Her father got off the town bus that evening. He kept the carrier for a few minutes before I took it home.",
+    "That morning Kamala's father asked me which bus goes to the big offices in town.",
+    "My father gave me lemon sweets to keep quiet.",
     "There was something flat under the lowest box.",
     "The repair shop is shut on Fridays."
   ]

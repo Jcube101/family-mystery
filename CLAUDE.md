@@ -32,7 +32,7 @@ These are Job's calls. Don't change them without asking.
 - `cases.py`: writes, checks and approves cases. Only `cases.approve` may open one.
   `sealed.json` holds the ending: never load it into anything that runs a character.
 - `play.py`: the game, with no phone code in it. `Game` must never see `sealed.json`. The only code that
-  opens it during a game is `cases.gives_away`, which returns yes or no.
+  opens it during a game is `cases.check_line`, which returns only yes or no.
 - `sarvam.py`: Prism decisions, case writing and translation.
 - `switch.py`: whether any call may happen. Every new way to start a call must check it.
 - `browser.py`: the server's end of a browser call. Captions come after `Censor`, never before it.
