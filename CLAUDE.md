@@ -32,7 +32,7 @@ These are Job's calls. Don't change them without asking.
 - `cases.py`: writes, checks and approves cases. Only `cases.approve` may open one.
   `sealed.json` holds the ending: never load it into anything that runs a character.
 - `play.py`: the game, with no phone code in it. `Game` must never see `sealed.json`. The only code that
-  opens it during a game is `cases.check_line`, which returns only yes or no.
+  opens it during a game is `cases.spoils`, which returns only yes or no.
 - `ending.py`: what happens once every clue is found, or time runs out, and the host's tips. Only a made-up case may
   have `ending.json`, a stand-in's telling of the ending. `cases.stand_in` reads it, after the last clue and never before.
 - `home.py`: the call home. Nobody is rung unless `cases.storyteller_phone` has their number, which is saved only after they
@@ -46,7 +46,7 @@ These are Job's calls. Don't change them without asking.
   `vendor/` is three.js cut down to the parts `tiffin.js` imports. To use another part, bundle it again with esbuild.
 - `digits.py`: finds a spoken case code.
 - `languages.py`: picks the voice's language from a sentence's script.
-- `phone.py` and `check.py`: command-line helpers.
+- `phone.py`, `check.py` and `rehearse.py`: command-line helpers. `rehearse.py` plays a whole call out loud, so run it before going live.
 - `config.py`: every setting. Nothing else reads the environment.
 
 ## Rules

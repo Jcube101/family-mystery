@@ -173,9 +173,9 @@ class Spoken:
     clip: Path | None = None  # a recording to play instead of using the live voice
 
 
-async def tip(game: play.Game) -> str | None:
+async def tip(game: play.Game, clue: dict) -> str | None:
     """The host points a stuck player to the right question."""
-    if not (clue := game.tip) or not clue.get("ask"):
+    if not clue.get("ask"):
         return None
     ask, language = clue["ask"], spoken_language(game)
     if language != "en-IN":

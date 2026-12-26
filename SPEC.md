@@ -76,8 +76,8 @@ have worked in English and Tamil. The roadmap lists what still needs trying on a
    by spelling, allowing for mishearing and for Tamil or Hindi script. Prism decides the rest. Calling two
    names in a row means the second. Asking for the storyteller brings the host.
 4. The right question, put to the right character, opens a clue. Characters say they don't remember
-   rather than invent facts. If the reply misses the clue or gets it wrong, the clue is spoken as the case
-   has it, so a clue marked as found has always been said.
+   rather than invent facts. The clue is spoken in the
+   case's own words, one clue at a time, so a clue marked as found has always been said, and said right.
 5. When the caller offers a theory or asks for the ending, the host answers. The host never says if a
    theory is right, and sends them to the storyteller. Asked for a clue, the host suggests who to ask about what.
 6. A character remembers only their own part of the conversation.
@@ -131,7 +131,8 @@ have worked in English and Tamil. The roadmap lists what still needs trying on a
   points to. Even a right guess leaves a reason to call.
 - Clues still held back stay out of a character's prompt until they are opened. The character knows
   only that there is more to ask.
-- Prism compares every reply with the ending before it is spoken. A line that would spoil it, or that
+- Prism compares every improvised reply with the ending before it is spoken. Clues and fixed lines were checked when the case
+  was made. A line that would spoil it, or that
   can't be checked within 2.5 seconds, is swapped for a safe one. This is a backstop: the points above
   must hold without it.
 

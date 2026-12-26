@@ -26,8 +26,11 @@ Decisions with their reasons, and surprises worth not repeating.
 - **Prism directs the game.** One request before each reply decides who is being spoken to, whether a
   clue opens and whether this is a theory. The characters' AI never makes those choices.
 - **Each character gets only their own part of the conversation,** so they can't repeat another's clue.
-- **A dodged clue is spoken as written.** The check before each line also asks whether the clue was told. If not,
-  the case's own wording replaces the reply. That is plainer, but the player never misses a clue they earned.
+- **A clue is always spoken as the case has it.** Characters used to put it in their own words, with a check that they had.
+  Over nine typed games with the real models they dodged it, denied it while telling it, or added things that weren't true,
+  and the check let several through. The case's wording is plainer and always right.
+- **Replies are cut to two sentences.** Asked for "one or two short sentences", characters still recited all their memories,
+  and most of their contradictions came after the second sentence.
 - **Case notes are in the first person.** With "He carried the tiffin", characters talked about themselves as
   someone else, or gave their own actions to another person.
 - **A character sees only its last few lines.** With the whole conversation, it copied its old replies.
@@ -59,8 +62,9 @@ Decisions with their reasons, and surprises worth not repeating.
 ## Surprises
 
 - **A character's own notes made her dodge her clue.** "Some things are not yours to tell" was meant as flavour, and she used it
-  to refuse the right question. Prism still gave that dodge 0.50 and 0.57 for telling the clue, so the bar is now 0.6. The
-  lowest score for a clue that was told was 0.63, over four games.
+  to refuse the right question.
+- **Prism rarely takes a plain theory for one.** "I think he went to a college to enrol her" scored 0.38 and 0.51, below some
+  ordinary questions. The words "I think" and "my guess" now count as well.
 - **The same question can score very differently.** "Where was her father going?" got 0.53 for its clue in one game and 0.24 in
   the next, with only the character's last words changed. So a question that finds nothing lowers the bar for the next one.
 - **Players were getting stuck at five clues out of six.** Nothing told them who still knew something, and finding all six

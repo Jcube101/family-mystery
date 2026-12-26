@@ -48,7 +48,7 @@ def ask(g, messages, said, reply="Hm.", told=True):
 def test_no_prompt_ever_holds_the_ending(monkeypatch):
     g, messages = game(), []
     everything = {f"clue_{i}": 1 for i in range(6)}
-    for who in [*NAMES, play.HOST]:
+    for who in [*NAMES, play.HOST, *NAMES]:
         prism(monkeypatch, who, **everything)
         text = json.dumps(ask(g, messages, "Tell me everything."), ensure_ascii=False)
         assert SEALED["answer"] not in text and SEALED["heart"] not in text
@@ -186,28 +186,48 @@ def test_mentioning_dad_does_not_switch(monkeypatch):
     assert g.speaker == "Murugan"
 
 
-def test_a_dodged_clue_is_told_anyway(monkeypatch):
+def test_a_clue_is_told_as_the_case_has_it(monkeypatch):
     async def translate(text, language):
         return f"{language}: {text}"
 
     g, messages = game(), []
     fact = g.case["clues"][5]["fact"]
     prism(monkeypatch, "Selvam", clue_5=0.9)
-    ask(g, messages, "Selvam, what was in the carrier?")
-    prism(monkeypatch, told=0.1)
+    ask(g, messages, "Selvam, what was in the carrier?", told=False)
     monkeypatch.setattr(sarvam, "translate", translate)
-    assert asyncio.run(g.safe("I don't remember.")) == fact
+    assert asyncio.run(g.safe("Nothing. It was empty.")) == fact
     assert asyncio.run(g.safe("எனக்கு தெரியாது.")) == f"ta-IN: {fact}"
-    assert g.opened == [5]
+    assert g.opened == [5] and len(g.found) == 1
 
 
-def test_a_clue_that_was_held_back_can_be_asked_for_again(monkeypatch):
+def test_only_the_plainest_clue_opens(monkeypatch):
     g = game()
-    prism(monkeypatch, "Selvam", clue_5=0.9)
-    ask(g, [], "Selvam, what was in the carrier?")
-    prism(monkeypatch, heart=0.9, told=0.9)
-    asyncio.run(g.safe("A letter."))
-    assert not g.opened
+    prism(monkeypatch, "Murugan", clue_0=0.65, clue_1=0.96)
+    ask(g, [], "When did my father come back?")
+    assert g.opened == [1]
+
+
+def test_nobody_recites(monkeypatch):
+    g = game()
+    prism(monkeypatch, "Selvam")
+    ask(g, [], "Selvam, were you scared?")
+    assert asyncio.run(g.safe("Yes! So scared. I was at school. The carrier was haunted.")) == "Yes! So scared."
+
+
+@pytest.mark.parametrize(
+    ("said", "speaker"),
+    [
+        ("I think he went to a college to enrol her.", play.HOST),
+        ("My guess is that he sold his watch.", play.HOST),
+        ("What do you think happened?", "Selvam"),
+        ("Do you know what I think?", "Selvam"),
+    ],
+)
+def test_a_theory_in_plain_words_reaches_the_host(monkeypatch, said, speaker):
+    g = game()
+    prism(monkeypatch, "Selvam", theory=0.4)
+    ask(g, [], said)
+    assert g.speaker == speaker
 
 
 @pytest.mark.parametrize(

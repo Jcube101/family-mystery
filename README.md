@@ -51,6 +51,7 @@ If you talk over the AI, it stops and listens.
 | `browser.py` | Our end of a browser call: raw sound both ways, plus captions and clues |
 | `switch.py` | Opens and closes every line |
 | `phone.py` | Points your Twilio number at the app, or has it call you |
+| `rehearse.py` | Plays the web page's case out loud with an AI voice as the player, to test a whole call |
 | `check.py` | Tests your keys and the voice without a phone call |
 
 ## Run it on Windows

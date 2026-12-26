@@ -80,7 +80,7 @@
     },
     {
       "held_by": "Selvam",
-      "fact": "There was something flat under the lowest box.",
+      "fact": "I saw something flat under the lowest box. That's why I shouted!",
       "unlock_when": "Asked what was in the carrier, or why he shouted",
       "ask": "What was inside the carrier?",
       "origin": "invented"
@@ -91,7 +91,7 @@
     "Her father got off the town bus that evening. He kept the carrier for a few minutes before I took it home.",
     "That morning Kamala's father asked me which bus goes to the big offices in town.",
     "My father gave me lemon sweets to keep quiet.",
-    "There was something flat under the lowest box.",
+    "Selvam saw something flat under the lowest box.",
     "The repair shop is shut on Fridays."
   ]
 }

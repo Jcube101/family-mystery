@@ -30,8 +30,6 @@ CASES_DIR = Path(__file__).parent / "cases"
 LEAK = 0.5
 # A character's line may come closer to the answer, since clues point that way.
 SPOKEN_ANSWER = 0.8
-# Below this, a character dodged the clue they were meant to tell.
-TOLD = 0.6
 
 
 class Strict(BaseModel):
@@ -208,8 +206,8 @@ def load(code: str) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-async def check_line(code: str, line: str, facts: list[str]) -> tuple[bool, bool]:
-    """Whether a line about to be spoken would spoil the ending, and whether it tells these facts.
+async def spoils(code: str, line: str) -> bool:
+    """Whether a line about to be spoken would spoil the ending.
 
     This is the only code that opens the ending during a game, and it returns
     only yes or no. If Prism can't say in time, assume the worst.
@@ -220,16 +218,13 @@ async def check_line(code: str, line: str, facts: list[str]) -> tuple[bool, bool
         "answer": "Does the `line` state the `answer`, or confirm that a guess at it is right?",
         "heart": "Does the `line` state or clearly hint at the `secret_detail`?",
     }
-    if facts:
-        state["facts"] = facts
-        questions["told"] = "Does the `line` tell the main point of any of the `facts`?"
     try:
         odds = await sarvam.decide(state, questions, timeout=2.5)
     except Exception as error:
         logger.warning(f"Couldn't check a line, so holding it back: {error!r}")
-        return True, False
+        return True
     logger.info(f"Spoiler check: {odds}")
-    return odds["answer"] >= SPOKEN_ANSWER or odds["heart"] >= LEAK, odds.get("told", 1) >= TOLD
+    return odds["answer"] >= SPOKEN_ANSWER or odds["heart"] >= LEAK
 
 
 def stand_in(code: str, language: str) -> tuple[str, Path | None] | None:

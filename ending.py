@@ -92,7 +92,7 @@ class Ending(FrameProcessor):
             self._state = "announcing"
             await self._say(hosts.won(game))
         elif self._state == "playing" and game and game.tip:
-            tip = await hosts.tip(game)
+            tip = await hosts.tip(game, game.tip)
             # They may have spoken while it was being translated.
             if tip and game.tip and self._state == "playing":
                 game.tip = None

@@ -498,7 +498,7 @@ def test_playing_a_case(monkeypatch):
             if question["type"] == "choice":
                 answers[name] = {"probabilities": {o: float(o == "Murugan") for o in question["criteria"]}}
             else:
-                yes = name == "told" or "college" in state.get("line", "") or (name == "clue_0" and "lunch" in state["said"])
+                yes = "college" in state.get("line", "") or (name == "clue_0" and "lunch" in state["said"])
                 answers[name] = {"noul": float(yes)}
         return answers
 
@@ -521,7 +521,7 @@ def test_playing_a_case(monkeypatch):
     assert "Another man was on duty" in services.prompts[0][-1]["content"]
     assert services.voices[0] == config.TTS_VOICE and set(services.voices[1:]) == {"v1"}
     spoken = " ".join(text for _, text in services.said)
-    assert "another man was there" in spoken and "ask Paati" in spoken and "college" not in spoken
+    assert "Another man was on duty" in spoken and "was there" not in spoken and "ask Paati" in spoken and "college" not in spoken
 
 
 def add_example():

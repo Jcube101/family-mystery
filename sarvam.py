@@ -97,7 +97,7 @@ async def transliterate(text: str, language: str) -> str:
     return response.json()["transliterated_text"]
 
 
-async def speak(text: str, language: str) -> bytes:
+async def speak(text: str, language: str, rate: int = config.PHONE_RATE) -> bytes:
     """A finished clip in the host's voice, as a WAV file."""
     async with httpx.AsyncClient(timeout=30) as client:
         response = await client.post(
@@ -108,7 +108,7 @@ async def speak(text: str, language: str) -> bytes:
                 "language_code": language,
                 "model": config.TTS_MODEL,
                 "speaker": config.TTS_VOICE,
-                "speech_sample_rate": config.PHONE_RATE,
+                "speech_sample_rate": rate,
                 "output_audio_codec": "wav",
             },
         )

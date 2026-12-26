@@ -27,7 +27,7 @@ HOST = "host"
 # How sure Prism must be. Tuned on two real games, so still rough.
 ADDRESSED = 0.8
 ADDRESSED_IN_SCRIPT = 0.5  # names in Tamil or Hindi script can't be matched by spelling
-OPENS = 0.4
+OPENS = 0.3
 OPENS_EASILY = 0.23  # after a question that found nothing, or once the host has given this one away
 HELP = 0.7
 THEORY = 0.8
@@ -44,6 +44,7 @@ You are {role}. How you talk: {style}.
 
 The scene: {scene}
 What everyone wonders: {question}
+The others they can talk to: {others}.
 
 What you, {name}, remember. Say these as "I":
 {memories}
@@ -95,6 +96,9 @@ SAFE_LINES = {
 
 
 ASKS_FOR_HELP = re.compile(r"\b(clues?|hints?|stuck)\b", re.IGNORECASE)
+THEORISES = re.compile(r"\bi (think|bet|guess|reckon)\b|\bmy (guess|theory)\b|நினைக்கிறேன்|मुझे लगता|मेरे ख़याल", re.IGNORECASE)
+# How many sentences each may say. Left alone, characters recite everything they know, and get some of it wrong.
+MOST_SENTENCES = 2
 FILLERS = {"hello", "hi", "hey", "ok", "okay", "the", "and", "now", "please", "no", "sorry"}
 
 
@@ -316,11 +320,15 @@ class Game:
             if not self._only_called(said)
             and odds.get(f"clue_{i}", 0) >= (OPENS_EASILY if self._dry or i in self._tipped else OPENS)
         ]
-        just_opened = [i for i in asked_about if self.case["clues"][i]["held_by"] == self.who]
+        # One clue at a time: the one they asked about most plainly.
+        mine = [i for i in asked_about if self.case["clues"][i]["held_by"] == self.who]
+        just_opened = [max(mine, key=lambda i: odds[f"clue_{i}"])] if mine else []
         # The host takes a theory, and then the caller is back with whoever they were asking.
         # A theory that asks the right thing still earns its clue.
         self._helping = not just_opened and (bool(ASKS_FOR_HELP.search(said)) or odds.get("help", 0) >= HELP)
-        to_host = self._helping or (odds["theory"] >= THEORY and not just_opened)
+        # Prism scored plain theories from 0.06 to 0.51, so the words count too.
+        theory = odds["theory"] >= THEORY or (THEORISES.search(said) and "?" not in said and len(said.split()) > 3)
+        to_host = self._helping or (theory and not just_opened)
         self.speaker = HOST if to_host else self.who
         elsewhere = [self.case["clues"][i]["held_by"] for i in asked_about if odds[f"clue_{i}"] >= OPENS]
         self._knows_instead = elsewhere[0] if elsewhere and not just_opened else None
@@ -360,6 +368,7 @@ class Game:
             scene=self.case["scene"],
             question=self.case["question"],
             holding_back=holding,
+            others="; ".join(f"{c['name']}, {c['role']}" for c in self.case["characters"] if c is not character),
             speaking=self.speaking,
         )
 
@@ -374,25 +383,32 @@ class Game:
         return spoken
 
     async def _checked(self, line: str) -> str:
-        facts = [self.case["clues"][i]["fact"] for i in self._just_opened]
-        spoils, told = await cases.check_line(self.case["code"], line, facts)
-        if not spoils and not told:
-            # They dodged or got it wrong, so say the clue as the case has it.
-            logger.info(f"{self.speaker} didn't tell clues {self._just_opened}, so saying them as written")
+        if self._just_opened:
+            # A clue is always told as the case has it. Asked to put one in their own words, characters
+            # dodged it, or added things that weren't true. The case was checked for leaks when it was made.
+            fact = " ".join(self.case["clues"][i]["fact"] for i in self._just_opened)
+            spoken = language_of(line)
             try:
-                spoken = language_of(line)
-                fact = " ".join(facts)
                 return fact if spoken == "en-IN" else await sarvam.translate(fact, spoken)
             except Exception as error:
-                logger.warning(f"Couldn't translate a clue: {error!r}")
-        if spoils or not told:
-            # It wasn't said, so it waits for the next time they ask.
-            self.opened = [i for i in self.opened if i not in self._just_opened]
-        if not spoils:
+                logger.warning(f"Couldn't translate a clue, so saying it in English: {error!r}")
+                return fact
+        if self._helping and (i := self._next_clue()) is not None:
+            import hosts  # it needs this module too
+
+            self.language = str(language_of(line))
+            if tip := await hosts.tip(self, self.case["clues"][i]):
+                return tip
+        line = shorten(line)
+        if not await cases.spoils(self.case["code"], line):
             return line
         logger.warning(f"Held back a line from {self.speaker}")
         safe = SAFE_LINES.get(str(language_of(line)), SAFE_LINES["en-IN"])
         return safe.format(storyteller=self.case["storyteller"])
+
+
+def shorten(line: str) -> str:
+    return " ".join(re.split(r"(?<=[.!?।])\s+", line.strip())[:MOST_SENTENCES])
 
 
 def opening(case: dict) -> str:
@@ -494,12 +510,13 @@ async def rehearse(code: str, language: str, questions: Path | None) -> None:
         line = await game.safe(reply.choices[0].message.content or "")
         messages.append({"role": "assistant", "content": line})
         print(f"{game.speaker}: {line}")
-        if game.tip and (tip := await hosts.tip(game)):
+        if game.tip and (tip := await hosts.tip(game, game.tip)):
             print(f"{HOST}: {tip}")
         if game.won:
             print(f"{HOST}: {hosts.won(game).text}")
-            if not script:
-                await asyncio.to_thread(input, "\nYou: ")
+            guess = next(script, "") if script else await asyncio.to_thread(input, "\nYou: ")
+            if script:
+                print(f"\nYou: {guess}")
             print("\n".join(f"{line.who}: {line.text}" for line in hosts.farewell(game)))
             break
     print(f"\nClues opened: {len(game.opened)} of {len(game.case['clues'])}")

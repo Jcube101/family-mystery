@@ -21,22 +21,22 @@ HEART = json.loads((cases.Path(play.__file__).parent / "example/ending.json").re
 
 
 def finds_everything(request):
-    """Prism, for a player who asks one person for all six clues at once. Every line then tells its clue."""
+    """Prism, for a player whose question opens whatever is left."""
     answers = {}
     for name, question in request["questions"].items():
         if question["type"] == "choice":
             answers[name] = {"probabilities": {o: float(o == "Murugan") for o in question["criteria"]}}
         else:
-            answers[name] = {"noul": 0.9 if name.startswith("clue_") or name == "told" else 0.0}
+            answers[name] = {"noul": 0.9 if name.startswith("clue_") else 0.0}
     return {name: {"type": "x", **answer} for name, answer in answers.items()}
 
 
 @pytest.fixture
 def one_holder(monkeypatch):
-    """Every clue is Murugan's, so that one question can win the game."""
+    """Murugan has the only clue, so that one question can win the game."""
     add_example()
     case = cases.load("1210")
-    cases.save("1210", {**case, "clues": [{**clue, "held_by": "Murugan"} for clue in case["clues"]]})
+    cases.save("1210", {**case, "clues": case["clues"][:1]})
 
 
 @pytest.fixture
@@ -50,7 +50,7 @@ def services(**changes):
     return made
 
 
-async def win(caller, fake, words="I will tell you all."):
+async def win(caller, fake, words="Another man was on duty"):
     await until(lambda: caller.audio >= 10, "the opening")
     await asyncio.sleep(1.5)
     await caller.say_something()
@@ -167,7 +167,7 @@ def test_the_page_hears_the_ending_only_at_the_end(monkeypatch, one_holder):
     asyncio.run(with_browser_call(monkeypatch, fake, conversation))
     assert [m["who"] for m in seen] == ["host", "Murugan", "host", "host", "Paati", "host"]
     assert seen[0]["left"] == ["Murugan"] and not seen[0]["clues"]
-    assert len(seen[1]["clues"]) == 6 and not seen[1]["left"]
+    assert len(seen[1]["clues"]) == 1 and not seen[1]["left"]
     assert seen[4]["text"] == HEART["en-IN"]
 
 
@@ -197,7 +197,7 @@ def test_a_stuck_player_is_nudged_then_tipped(monkeypatch, example):
     assert not g.tip
     ask(g, messages, "What did you eat for breakfast?")
     assert g.tip["held_by"] == "Selvam"
-    assert asyncio.run(hosts.tip(g)) == "A tip from your host. Try asking Selvam: Who gave you the lemon sweets?"
+    assert asyncio.run(hosts.tip(g, g.tip)) == "A tip from your host. Try asking Selvam: Who gave you the lemon sweets?"
     prism(monkeypatch, "Selvam", clue_4=0.3, clue_5=0.3)
     ask(g, messages, "Who gave you sweets?")
     assert g.opened == [4] and not g.tip  # only the clue they were tipped about got easier
