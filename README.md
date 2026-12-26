@@ -40,7 +40,7 @@ If you talk over the AI, it stops and listens.
 | `hosts.py` | What the host says on a chat, a story call and an approval call |
 | `cases.py` | Turns a story into a case, with its ending in a separate file |
 | `play.py` | The characters: who answers, what they know, and which clues are open |
-| `sarvam.py` | Sarvam's decisions (Prism), case writing (105B) and translation (Mayura) |
+| `sarvam.py` | Sarvam's decisions (Prism), case writing (105B), translation (Mayura) and names in other scripts (transliteration) |
 | `example/` | A fictional case that is ready to play. Its ending is in there too, so no peeking. |
 | `languages.py` | Picks the voice's language from the script of each sentence |
 | `digits.py` | Finds a case code in speech, in English, Tamil and Hindi |
@@ -122,6 +122,7 @@ Use a made-up story while testing. Leave `server.py` and ngrok running, as above
    ```powershell
    .venv\Scripts\python play.py 1210
    ```
+   Add `--questions example/questions.txt` to have a list of questions asked for you, which is handy after changing a prompt.
 3. Ring your Twilio number and say the code, or press the keys. Calling a US number from India costs
    you an international call, so to have it ring you instead:
    ```powershell

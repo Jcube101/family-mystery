@@ -498,7 +498,7 @@ def test_playing_a_case(monkeypatch):
             if question["type"] == "choice":
                 answers[name] = {"probabilities": {o: float(o == "Murugan") for o in question["criteria"]}}
             else:
-                yes = "college" in state.get("line", "") or (name == "clue_0" and "lunch" in state["said"])
+                yes = name == "told" or "college" in state.get("line", "") or (name == "clue_0" and "lunch" in state["said"])
                 answers[name] = {"noul": float(yes)}
         return answers
 

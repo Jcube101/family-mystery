@@ -45,9 +45,8 @@
   - [ ] nobody can trick the ending out of them
   - [ ] the delay is still comfortable, with two more checks per reply
 - **To tune, from the first real play on 2026-12-25:**
-  - Characters mix up who they are, and recite what they know instead of answering
-  - They say "I'm holding something back" and "I don't remember anything else" word for word, too often
   - A theory put as a question scored 0.45, under the 0.8 needed for the host to step in
+  - A character sometimes answers an English question in Tamil
   - The case writer needs the story's own names, and a character for each side of the mystery
 
 - Three characters with their own voices, and switching between them by name
@@ -79,6 +78,8 @@
 
 ## Changelog
 
+- **2026-12-26:** Tuned the characters after two full browser games: they keep to their facts, repeat themselves
+  less, always tell a clue that has opened, and hear their names in Tamil and Hindi script. The host gives hints.
 - **2026-12-26:** Added a landing page, playing the fictional case from the browser, and a switch that closes every line.
 - **2026-12-26:** The app now runs on an always-on Raspberry Pi 5. All tests pass on it, and a real call worked.
 - **2026-12-26:** Added a service file for running off the laptop. Callers' words no longer go to the server log.

@@ -26,6 +26,11 @@ Decisions with their reasons, and surprises worth not repeating.
 - **Prism directs the game.** One request before each reply decides who is being spoken to, whether a
   clue opens and whether this is a theory. The characters' AI never makes those choices.
 - **Each character gets only their own part of the conversation,** so they can't repeat another's clue.
+- **A dodged clue is spoken as written.** The check before each line also asks whether the clue was told. If not,
+  the case's own wording replaces the reply. That is plainer, but the player never misses a clue they earned.
+- **Case notes are in the first person.** With "He carried the tiffin", characters talked about themselves as
+  someone else, or gave their own actions to another person.
+- **A character sees only its last few lines.** With the whole conversation, it copied its old replies.
 - **A line that can't be checked isn't spoken.** That costs a dull answer now and then, not a spoiler.
 
 - **Keypad and voice both work for the code,** because digits are easy to mishear on a phone line. Keys
@@ -42,6 +47,10 @@ Decisions with their reasons, and surprises worth not repeating.
 
 ## Surprises
 
+- **Naming the storyteller to the characters made them invent things about her.** One credited her with something
+  their own father did, right after being told the correct fact. They no longer hear her name.
+- **An instruction beside the player's words works better than one in the system prompt.** Told there to share a
+  clue, characters often still said they didn't remember.
 - **The server log broke our own promise.** Pipecat's debug log prints every word a caller says, so on a
   story call it held words from before they agreed. It is now off unless you ask for it.
 - **Prism kept callers with the character they wanted to leave.** "I want to talk to Joe", said to the
@@ -84,7 +93,7 @@ Decisions with their reasons, and surprises worth not repeating.
 - How much delay the two Prism checks add to each reply.
 - How the characters' voices sound. They were picked from labels, and several are built for other
   languages. Sarvam advises listening before using a voice across languages.
-- Whether the thresholds for opening a clue (0.6) and spotting a theory (0.8) are right.
+- Whether the thresholds for opening a clue (0.4) and spotting a theory (0.8) are right.
 - Whether Sarvam accepts a change of voice language partway through a reply. We send one when a
   reply switches language, and its docs don't say.
 - How often detection gets Tamil and English in one sentence wrong. We have two calls so far.

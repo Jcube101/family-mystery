@@ -70,11 +70,14 @@ have worked in English and Tamil. The roadmap lists what still needs trying on a
    After three misses the host says goodbye. The app can also ring a player straight into a case.
    Only an approved case can be played, and an unapproved one sounds the same as a wrong code.
 2. The host sets the scene and names three characters. Each has their own voice.
-3. The caller questions one character at a time and says a name to switch. Prism decides who they mean.
+3. The caller questions one character at a time and says a name to switch. A name said plainly is matched
+   by spelling, allowing for mishearing and for Tamil or Hindi script. Prism decides the rest. Calling two
+   names in a row means the second. Asking for the storyteller brings the host.
 4. The right question, put to the right character, opens a clue. Characters say they don't remember
-   rather than invent facts.
+   rather than invent facts. If the reply misses the clue or gets it wrong, the clue is spoken as the case
+   has it, so a clue marked as found has always been said.
 5. When the caller offers a theory or asks for the ending, the host answers. The host never says if a
-   theory is right, and sends them to the storyteller.
+   theory is right, and sends them to the storyteller. Asked for a clue, the host suggests who to ask about what.
 6. A character remembers only their own part of the conversation.
 
 ## Playing from the web page (built, one scripted exchange tried live with the real voices)

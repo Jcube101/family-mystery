@@ -33,7 +33,7 @@ THEORY = 0.8
 # How much of their own conversation a character is shown. With more, they copy their old lines.
 MEMORY = 8
 
-CHARACTER = """You are {name} in a radio mystery, talking on the phone to a young relative of {storyteller}.
+CHARACTER = """You are {name} in a radio mystery, talking on the phone to a curious caller.
 You are {role}. How you talk: {style}.
 
 The scene: {scene}
@@ -59,7 +59,8 @@ Now and then, tease them towards asking about it. Never say what it is.
 # Goes beside the caller's words, where the model can't miss it.
 JUST_ASKED = "[That is the question you were waiting for. Tell them this now, in your own words: {facts}]"
 JUST_CALLED = "[They only called your name and asked nothing. Say hello in under six words, and nothing else.]"
-ANSWER = "[Answer only what they just asked. Leave out anything you have already told them.]"
+ANSWER = "[Answer only what they just asked. Leave out what they didn't ask about.]"
+ASKED_AGAIN = "[You have told them this before, so say it again if it answers them: {facts}]"
 
 HOST_PROMPT = """You are the warm AI host of a radio mystery called {title}, on the phone with a player.
 The scene: {scene}
@@ -147,6 +148,7 @@ class Game:
         self.speaker = HOST  # who answers this turn
         self.opened: list[int] = []
         self._just_opened: list[int] = []
+        self._asked_again: list[int] = []
         self._turns: list[tuple[int, str]] = []  # where each turn starts, and who answers it
 
     @property
@@ -192,6 +194,9 @@ class Game:
         if self._just_opened:
             facts = " ".join(self.case["clues"][i]["fact"] for i in self._just_opened)
             return JUST_ASKED.format(facts=facts)
+        if self._asked_again:
+            facts = " ".join(self.case["clues"][i]["fact"] for i in self._asked_again)
+            return ASKED_AGAIN.format(facts=facts)
         parts = {word: word for name in self.names for word in name.lower().split()}
         _, words = spot_names(latest, {**self.spellings, **parts})
         return JUST_CALLED if all(word in parts or word in FILLERS for word in words) else ANSWER
@@ -200,7 +205,6 @@ class Game:
         clues = {
             f"clue_{i}": f"Would `said` count as this, even loosely? {clue['unlock_when']}. \"My dad\" means the father in the story."
             for i, clue in enumerate(self.case["clues"])
-            if i not in self.opened
         }
         people = {c["name"]: f"{c['name']}, {c['role']}" for c in self.case["characters"]}
         try:
@@ -221,6 +225,7 @@ class Game:
         except Exception as error:
             logger.warning(f"Couldn't judge what was said, so no clue opens: {error!r}")
             self.who = self.speaker = called or self.who
+            self._asked_again = []
             return []
 
         name = max(odds["who"], key=odds["who"].get)
@@ -231,11 +236,13 @@ class Game:
             self.who = name
         # The host takes a theory, and then the caller is back with whoever they were asking.
         self.speaker = HOST if odds["theory"] >= THEORY else self.who
-        just_opened = [
+        asked = [
             i
             for i, clue in enumerate(self.case["clues"])
             if clue["held_by"] == self.speaker and odds.get(f"clue_{i}", 0) >= OPENS
         ]
+        just_opened = [i for i in asked if i not in self.opened]
+        self._asked_again = [i for i in asked if i in self.opened]
         self.opened += just_opened
         logger.info(f"Answering: {self.speaker}. Opened clues: {just_opened}. {odds}")
         return just_opened
@@ -269,7 +276,6 @@ class Game:
             clues += HOLDING_BACK.format(topic=waiting[0])
         return CHARACTER.format(
             **{**character, "memories": "\n".join(f"- {m}" for m in character["memories"])},
-            storyteller=self.case["storyteller"],
             scene=self.case["scene"],
             question=self.case["question"],
             clues=clues,
@@ -280,9 +286,17 @@ class Game:
         """The line itself, or a harmless one if it would spoil the ending."""
         facts = [self.case["clues"][i]["fact"] for i in self._just_opened]
         spoils, told = await cases.check_line(self.case["code"], line, facts)
-        if not told:
-            # They dodged, so the clue waits for the next time it is asked about.
-            logger.info(f"{self.speaker} didn't tell clues {self._just_opened}")
+        if not spoils and not told:
+            # They dodged or got it wrong, so say the clue as the case has it.
+            logger.info(f"{self.speaker} didn't tell clues {self._just_opened}, so saying them as written")
+            try:
+                spoken = language_of(line)
+                fact = " ".join(facts)
+                return fact if spoken == "en-IN" else await sarvam.translate(fact, spoken)
+            except Exception as error:
+                logger.warning(f"Couldn't translate a clue: {error!r}")
+        if spoils or not told:
+            # It wasn't said, so it waits for the next time they ask.
             self.opened = [i for i in self.opened if i not in self._just_opened]
         if not spoils:
             return line

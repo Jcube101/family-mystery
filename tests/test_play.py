@@ -184,13 +184,32 @@ def test_mentioning_dad_does_not_switch(monkeypatch):
     assert g.speaker == "Murugan"
 
 
-def test_a_dodged_clue_can_be_asked_for_again(monkeypatch):
+def test_a_dodged_clue_is_told_anyway(monkeypatch):
+    async def translate(text, language):
+        return f"{language}: {text}"
+
     g, messages = game(), []
+    fact = g.case["clues"][5]["fact"]
     prism(monkeypatch, "Selvam", clue_5=0.9)
     ask(g, messages, "Selvam, what was in the carrier?")
-    assert g.opened == [5]
     prism(monkeypatch, told=0.1)
-    assert asyncio.run(g.safe("I don't remember.")) == "I don't remember."
+    monkeypatch.setattr(sarvam, "translate", translate)
+    assert asyncio.run(g.safe("I don't remember.")) == fact
+    assert asyncio.run(g.safe("எனக்கு தெரியாது.")) == f"ta-IN: {fact}"
+    assert g.opened == [5]
+
+    prism(monkeypatch, "Selvam", clue_5=0.9)
+    assert f"told them this before, so say it again if it answers them: {fact}" in (
+        ask(g, messages, "What was in the carrier again?")[-1]["content"]
+    )
+
+
+def test_a_clue_that_was_held_back_can_be_asked_for_again(monkeypatch):
+    g = game()
+    prism(monkeypatch, "Selvam", clue_5=0.9)
+    ask(g, [], "Selvam, what was in the carrier?")
+    prism(monkeypatch, heart=0.9, told=0.9)
+    asyncio.run(g.safe("A letter."))
     assert not g.opened
 
 

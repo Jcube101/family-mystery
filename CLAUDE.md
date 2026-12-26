@@ -33,7 +33,8 @@ These are Job's calls. Don't change them without asking.
   `sealed.json` holds the ending: never load it into anything that runs a character.
 - `play.py`: the game, with no phone code in it. `Game` must never see `sealed.json`. The only code that
   opens it during a game is `cases.check_line`, which returns only yes or no.
-- `sarvam.py`: Prism decisions, case writing and translation.
+- `sarvam.py`: Prism decisions, case writing, translation and transliteration.
+- After changing a character's prompt, run `play.py 1210 --questions example/questions.txt` twice. Tests can't judge how characters talk.
 - `switch.py`: whether any call may happen. Every new way to start a call must check it.
 - `browser.py`: the server's end of a browser call. Captions come after `Censor`, never before it.
 - `web/`: the page, in plain HTML, CSS and JavaScript with no build step. Only `config.BROWSER_CASE` may be played from it.
