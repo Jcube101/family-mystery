@@ -84,6 +84,8 @@
 
 ## Changelog
 
+- **2026-12-27:** The new ending is live. After the fixes, four of five games played out loud reached the ending, one of them in Tamil,
+  and so did an English game on the live site. The player was an AI voice, so a person still has to try it.
 - **2026-12-26:** Played seven whole calls out loud with an AI voice as the player. One English game reached the ending. Fixed what stopped
   the others: names lost in speech, a clue that was hard to open, and a badly translated one. A silent game now ends with a goodbye.
 - **2026-12-26:** Added the call home. A player who finds every clue can be connected to the storyteller, if they agreed to it.
