@@ -35,6 +35,9 @@ These are Job's calls. Don't change them without asking.
   opens it during a game is `cases.check_line`, which returns only yes or no.
 - `ending.py`: what happens once every clue is found, or time runs out, and the host's tips. Only a made-up case may
   have `ending.json`, a stand-in's telling of the ending. `cases.stand_in` reads it, after the last clue and never before.
+- `home.py`: the call home. Nobody is rung unless `cases.storyteller_phone` has their number, which is saved only after they
+  say yes on the approval call. Never log or print that number.
+- `yes.py`: whether an answer was a clear yes.
 - `sarvam.py`: Prism decisions, case writing, translation and transliteration.
 - After changing a character's prompt, run `play.py 1210 --questions example/questions.txt` twice. Tests can't judge how characters talk.
 - `switch.py`: whether any call may happen. Every new way to start a call must check it.

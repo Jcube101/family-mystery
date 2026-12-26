@@ -41,6 +41,8 @@ If you talk over the AI, it stops and listens.
 | `cases.py` | Turns a story into a case, with its ending in a separate file |
 | `play.py` | The characters: who answers, what they know, and which clues are open |
 | `ending.py` | How a game finishes, and the host's tips when a player is stuck |
+| `home.py` | Rings the storyteller and connects them to the player who solved their mystery |
+| `yes.py` | Decides if an answer was a clear yes |
 | `sarvam.py` | Sarvam's decisions (Prism), case writing (105B), translation (Mayura) and names in other scripts (transliteration) |
 | `example/` | A fictional case that is ready to play. Its ending is in there too, so no peeking. |
 | `languages.py` | Picks the voice's language from the script of each sentence |
@@ -185,6 +187,8 @@ and the app checks Twilio's signature itself. Then run `phone.py point` with the
   codes, but codes can still be guessed, so don't approve a story you wouldn't want a stranger to hear.
 - The web page can play only the fictional case, 1210. It shows your Twilio number while the lines are open,
   unless you set `SHOW_NUMBER=no`.
+- On the approval call, the storyteller is asked if they may be rung when someone solves their mystery. Only after a yes is
+  their number kept, in the case's own folder. The app doesn't hear or record what the two of them then say.
 - A case stays closed until its storyteller says yes to it on an approval call.
 - The server window doesn't show what callers say unless you set `LOG_LEVEL=DEBUG`.
 - Audio and text pass through Sarvam to make a call work, and through Twilio on a phone call.

@@ -248,6 +248,18 @@ def stand_in(code: str, language: str) -> tuple[str, Path | None] | None:
     return endings[language], clip if clip.exists() else None
 
 
+def save_storyteller_phone(code: str, phone: str) -> None:
+    """Only after they have said that they may be rung."""
+    path = CASES_DIR / code / "storyteller.json"
+    path.touch(mode=0o600)
+    write_json(path, {"phone": phone})
+
+
+def storyteller_phone(code: str) -> str | None:
+    path = CASES_DIR / code / "storyteller.json"
+    return json.loads(path.read_text(encoding="utf-8"))["phone"] if path.exists() else None
+
+
 def ready_to_approve(case: dict) -> bool:
     return case["status"] == "draft" and not case["problem"]
 

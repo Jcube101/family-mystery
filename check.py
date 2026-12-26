@@ -23,8 +23,8 @@ from twilio.rest import Client
 import config
 import hosts
 import sarvam
-from call import PERMISSION_QUESTIONS, judge
 from languages import language_of
+from yes import PERMISSION_QUESTIONS, judge
 
 LINES = [
     "Hello, can you hear me clearly?",

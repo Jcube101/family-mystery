@@ -1,5 +1,6 @@
 """Sarvam calls that aren't part of the live conversation: decisions, case writing, translation and spelling."""
 
+import base64
 import json
 import re
 from dataclasses import dataclass
@@ -94,6 +95,25 @@ async def transliterate(text: str, language: str) -> str:
         )
     response.raise_for_status()
     return response.json()["transliterated_text"]
+
+
+async def speak(text: str, language: str) -> bytes:
+    """A finished clip in the host's voice, as a WAV file."""
+    async with httpx.AsyncClient(timeout=30) as client:
+        response = await client.post(
+            f"{config.SARVAM_URL}/text-to-speech",
+            headers={"api-subscription-key": config.SARVAM_API_KEY},
+            json={
+                "text": text,
+                "language_code": language,
+                "model": config.TTS_MODEL,
+                "speaker": config.TTS_VOICE,
+                "speech_sample_rate": config.PHONE_RATE,
+                "output_audio_codec": "wav",
+            },
+        )
+    response.raise_for_status()
+    return base64.b64decode(response.json()["audios"][0])
 
 
 async def write(shape: type[Shape], instructions: str, material: str) -> Shape:

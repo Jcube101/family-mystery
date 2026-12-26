@@ -1,6 +1,6 @@
 """What the AI host says and asks on each kind of call."""
 
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -72,6 +72,16 @@ LINES = {
         "finish": "And that's the whole story. Now ring someone in your own family, and ask for one of theirs. Goodbye!",
         "time_up": "I'm sorry, we're out of time. You found {found} of the {total} clues. Next time, have another word "
         "with {name}. Goodbye!",
+        "ring_ask": "Thank you. It's open for your family now. One more thing. When someone finds every clue, may I ring you on "
+        "this number and put them through, so that you can tell them the ending yourself?",
+        "ring_again": "Sorry, I want to be sure. May I ring you when they've solved it? Please say yes or no.",
+        "ring_yes": "Lovely, I'll ring you then. I won't listen in, and I won't record what you two say. Goodbye!",
+        "home_offer": "Hold on to that thought. Only {storyteller} knows the truth. Shall I ring {storyteller} for you now? "
+        "Say yes if it's a good time for them.",
+        "home_ringing": "Ringing {storyteller} now. I'll leave you two alone, and I won't listen in or record you. Goodbye!",
+        "home_hello": "Hello! I'm the AI radio host you told your story to. Someone in your family has found every clue in your "
+        "mystery, and they are on the line to hear the ending from you. I won't listen in or record you. To talk to them, press any number.",
+        "home_missed": "Nobody picked up. Try them yourself a little later, and ask what really happened. Goodbye!",
     },
     "ta-IN": {
         "hello": "வணக்கம்! நான் ஒரு AI radio host. இந்த call எழுத்துல பதிவாகுது.",
@@ -101,6 +111,17 @@ LINES = {
         "finish": "இதுதான் முழுக் கதை. இப்போ உங்க குடும்பத்துல ஒருத்தரைக் கூப்பிட்டு, அவங்க கதையைக் கேளுங்க. வணக்கம்!",
         "time_up": "மன்னிக்கணும், நேரம் முடிஞ்சிருச்சு. {total} clue-ல {found} கண்டுபிடிச்சிருக்கீங்க. அடுத்த தடவை "
         "{name} கிட்ட இன்னும் கொஞ்சம் பேசிப் பாருங்க. வணக்கம்!",
+        "ring_ask": "ரொம்ப நன்றி. இனிமே உங்க குடும்பம் இதை விளையாடலாம். இன்னொரு விஷயம். யாராவது எல்லா clue-வும் "
+        "கண்டுபிடிச்சா, இந்த number-ல உங்களைக் கூப்பிட்டு அவங்களோட இணைக்கலாமா? முடிவை நீங்களே சொல்லலாம்.",
+        "ring_again": "மன்னிக்கணும், உறுதியா தெரிஞ்சுக்கணும். அவங்க கண்டுபிடிச்சதும் உங்களைக் கூப்பிடலாமா? ஆமா இல்ல வேண்டாம்னு சொல்லுங்க.",
+        "ring_yes": "சரிங்க, அப்போ கூப்பிடறேன். நீங்க ரெண்டு பேரும் பேசறதை நான் கேக்க மாட்டேன், பதிவும் பண்ண மாட்டேன். வணக்கம்!",
+        "home_offer": "அதை மனசுல வெச்சுக்கோங்க. உண்மை {storyteller}-க்கு மட்டும்தான் தெரியும். இப்போ {storyteller}-ஐ "
+        "உங்களுக்காகக் கூப்பிடவா? அவங்களுக்கு இது நல்ல நேரம்னா, ஆமான்னு சொல்லுங்க.",
+        "home_ringing": "இதோ, {storyteller}-ஐ கூப்பிடறேன். நீங்க ரெண்டு பேரும் பேசுங்க. நான் கேக்க மாட்டேன், பதிவும் பண்ண மாட்டேன். வணக்கம்!",
+        "home_hello": "வணக்கம்! நீங்க கதை சொன்னீங்களே, அந்த AI radio host நான். உங்க குடும்பத்துல ஒருத்தர் உங்க கதையோட எல்லா "
+        "clue-வும் கண்டுபிடிச்சிட்டாங்க. முடிவை உங்ககிட்ட கேக்க line-ல காத்துட்டு இருக்காங்க. நீங்க பேசறதை நான் கேக்க மாட்டேன், "
+        "பதிவும் பண்ண மாட்டேன். அவங்களோட பேச, phone-ல ஏதாவது ஒரு எண்ணை அழுத்துங்க.",
+        "home_missed": "யாரும் எடுக்கல. கொஞ்ச நேரம் கழிச்சு நீங்களே கூப்பிட்டு, உண்மையில என்ன நடந்துச்சுன்னு கேளுங்க. வணக்கம்!",
     },
     "hi-IN": {
         "hello": "नमस्ते! मैं एक AI radio host हूँ। यह call लिखकर रखी जा रही है।",
@@ -128,6 +149,17 @@ LINES = {
         "finish": "यही थी पूरी कहानी। अब अपने परिवार में किसी को call कीजिए, और उनकी कहानी सुनिए। नमस्ते!",
         "time_up": "माफ़ कीजिए, समय ख़त्म हो गया। आपने {total} में से {found} clue ढूँढे। अगली बार {name} से थोड़ी और बात "
         "कीजिए। नमस्ते!",
+        "ring_ask": "बहुत धन्यवाद। अब आपका परिवार इसे खेल सकता है। एक बात और। जब कोई सारे clue ढूँढ ले, तो क्या मैं आपको इसी "
+        "number पर call करके उनसे मिलवा सकती हूँ, ताकि अंत आप ख़ुद सुनाएँ?",
+        "ring_again": "माफ़ कीजिए, मैं पक्का करना चाहती हूँ। जब वे इसे सुलझा लें, तो क्या मैं आपको call करूँ? हाँ या नहीं कहिए।",
+        "ring_yes": "बहुत अच्छा, तब मैं call करूँगी। आप दोनों की बातें मैं न सुनूँगी, न लिखकर रखूँगी। नमस्ते!",
+        "home_offer": "यह बात याद रखिए। सच सिर्फ़ {storyteller} को पता है। क्या मैं अभी {storyteller} को call करूँ? अगर उनके लिए "
+        "यह सही समय है, तो हाँ कहिए।",
+        "home_ringing": "मैं {storyteller} को call कर रही हूँ। अब आप दोनों बात कीजिए। मैं न सुनूँगी, न कुछ लिखकर रखूँगी। नमस्ते!",
+        "home_hello": "नमस्ते! मैं वही AI radio host हूँ जिसे आपने अपनी कहानी सुनाई थी। आपके परिवार में किसी ने आपकी कहानी के सारे clue "
+        "ढूँढ लिए हैं, और वे अंत आपसे सुनने के लिए line पर हैं। मैं आपकी बातें न सुनूँगी, न लिखकर रखूँगी। उनसे बात करने के लिए phone पर "
+        "कोई भी नंबर दबाइए।",
+        "home_missed": "किसी ने phone नहीं उठाया। थोड़ी देर बाद ख़ुद call कीजिए, और पूछिए कि असल में क्या हुआ था। नमस्ते!",
     },
 }
 
@@ -145,7 +177,7 @@ async def tip(game: play.Game) -> str | None:
     """The host points a stuck player to the right question."""
     if not (clue := game.tip) or not clue.get("ask"):
         return None
-    ask, language = clue["ask"], game.language if game.language in LINES else "en-IN"
+    ask, language = clue["ask"], spoken_language(game)
     if language != "en-IN":
         try:
             ask = await sarvam.translate(ask, language)
@@ -172,14 +204,27 @@ def farewell(game: play.Game) -> list[Spoken]:
     ]
 
 
+def offer_to_ring(game: play.Game) -> Spoken:
+    return Spoken(_lines(game)["home_offer"].format(storyteller=game.case["storyteller"]))
+
+
+def ringing(game: play.Game) -> Spoken:
+    return Spoken(_lines(game)["home_ringing"].format(storyteller=game.case["storyteller"]))
+
+
 def time_up(game: play.Game) -> Spoken:
     names = game.still_know_something or game.names
     words = {"found": len(game.found), "total": len(game.case["clues"]), "name": names[0]}
     return Spoken(_lines(game)["time_up"].format(**words))
 
 
+def spoken_language(game: play.Game) -> str:
+    """The language for a fixed line. We have those in three."""
+    return game.language if game.language in LINES else "en-IN"
+
+
 def _lines(game: play.Game) -> dict[str, str]:
-    return LINES.get(game.language, LINES["en-IN"])
+    return LINES[spoken_language(game)]
 
 
 @dataclass
@@ -190,6 +235,8 @@ class Permission:
     again: str
     no: str
     yes: str | None = None  # said before hanging up; None carries on with the call
+    ask: str = ""  # only for a question that follows another; the greeting asks the first
+    then: "Permission | None" = None  # another question, once this one gets a yes
     on_yes: Callable[[], None] = lambda: None
 
 
@@ -204,6 +251,8 @@ class Host:
     makes_case: bool = False
     asks_code: bool = False
     game: play.Game | None = None  # the characters of a case, once one is being played
+    address: str = ""  # where Twilio reached us
+    ring_home: Callable[[], Awaitable[None]] | None = None  # connects a phone call to the storyteller
 
 
 def chat() -> Host:
@@ -230,7 +279,8 @@ def story(language: str) -> Host:
     )
 
 
-def approval(code: str) -> Host:
+def approval(code: str, phone: str = "") -> Host:
+    """Ask the storyteller to open their case, and then if `phone`, their number, may be rung when it is solved."""
     case = cases.load(code)
     if not cases.ready_to_approve(case):
         raise KeyError(code)
@@ -244,6 +294,16 @@ def approval(code: str) -> Host:
             no=lines["approve_no"],
             yes=lines["approve_yes"],
             on_yes=lambda: cases.approve(code),
+            then=Permission(
+                meaning="When someone finds every clue, may I ring you on this number and put them through to you?",
+                ask=lines["ring_ask"],
+                again=lines["ring_again"],
+                no=lines["approve_yes"],
+                yes=lines["ring_yes"],
+                on_yes=lambda: cases.save_storyteller_phone(code, phone),
+            )
+            if phone
+            else None,
         ),
     )
 

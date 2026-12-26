@@ -61,6 +61,8 @@ have worked in English and Tamil. The roadmap lists what still needs trying on a
 - The host reads the case to the storyteller in the language they mostly spoke, says the main invented
   details, and asks if the family may play it. The text is written without sight of the ending.
 - Only a clear yes marks the case approved. Anything else leaves it closed.
+- After a yes, the host asks a second question: may it ring this number when someone finds every clue? A no leaves the
+  case open and saves no number.
 - **Planned:** the storyteller can ask for a change on the call.
 
 ## The play call (built, not tried on a real call)
@@ -87,13 +89,23 @@ have worked in English and Tamil. The roadmap lists what still needs trying on a
 1. A clue counts as found once it has been told, so talking over it means asking again.
 2. When the last clue has been told, the host says so and asks what the player thinks happened. The host never says
    if they are right. After 12 seconds of silence it carries on without a guess.
-3. In a real family's case, the host then tells the player to ring the storyteller, and hangs up. The app never tells
-   a real ending.
+3. In a real family's case, the host then offers the call home, below, or if it can't, tells the player to ring the
+   storyteller, and hangs up. The app never tells a real ending.
 4. A made-up case has nobody to ring, so the host says that an AI is playing the storyteller and puts the player
    through. The stand-in tells the ending, from a recording if there is one.
 5. After 20 minutes the host says how many clues were found and who to talk to next time. A finish that has begun
    gets up to 3 more minutes.
 6. The web page shows who still knows something, and has its own closing words for a full, partial or empty game.
+
+## The call home (built, not tried on a real call)
+
+1. It is offered only on a phone call, and only if the storyteller agreed to be rung. The host asks the player, and says to
+   check it's a good time for them. Anything but a clear yes rings nobody.
+2. Twilio takes the player's call away from the AI and rings the storyteller for 30 seconds.
+3. The storyteller hears who is calling and why, and presses any key to be connected. Without a key, as with a voicemail, the
+   call ends and the player is told to try later.
+4. The app doesn't hear or record the two of them. Their call can last an hour.
+5. Closing the lines stops a call home that hasn't been answered, but doesn't cut off two people who are talking.
 
 ## Playing from the web page (built, one scripted exchange tried live with the real voices)
 

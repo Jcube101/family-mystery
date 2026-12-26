@@ -40,6 +40,10 @@ Decisions with their reasons, and surprises worth not repeating.
 - **A made-up case gets a stand-in for the storyteller, and says so.** Without one, a visitor who wins has nobody to ring.
   Its words sit in their own file, which is read only after the last clue.
 
+- **The storyteller presses a key before being connected.** Otherwise a voicemail counts as an answer, and the player would be
+  talking to a machine.
+- **The call home leaves our app entirely.** Twilio connects the two phones, so the family's own talk never reaches the AI.
+
 - **Keypad and voice both work for the code,** because digits are easy to mishear on a phone line. Keys
   arrive inside Twilio's audio stream, so no extra Twilio step is needed.
 

@@ -63,10 +63,15 @@
   - [ ] the demo video is on the page
 - A fluent speaker checks the page's Tamil and Hindi: the title and the names on the boxes
 
-## 4. The call home 📋
+## 4. The call home 🚧
 
 - Built and tested with stand-ins: the finish. The host sends the player to the storyteller once every clue is found
-- Hand the caller to the storyteller for the ending
+- Built and tested with stand-ins: ringing the storyteller, if they agreed to it, and connecting the two
+- **Done when,** on a real call:
+  - [ ] a player finds every clue and hears the ending of 1210
+  - [ ] a storyteller's phone rings, a key press connects them, and both can hear each other
+  - [ ] a call nobody answers comes back to the player with a kind word
+- A fluent speaker checks the new Tamil and Hindi lines in `hosts.py` and `example/ending.json`
 - Try it with real callers
 - Demo video
 
@@ -79,6 +84,7 @@
 
 ## Changelog
 
+- **2026-12-26:** Added the call home. A player who finds every clue can be connected to the storyteller, if they agreed to it.
 - **2026-12-26:** Gave the game a finish. Finding every clue brings the host in, then the ending, told by an AI stand-in in
   the made-up case. Stuck players get pointed the right way. Not tried with the real voices yet.
 - **2026-12-26:** Tuned the characters after two full browser games: they keep to their facts, repeat themselves

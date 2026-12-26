@@ -49,25 +49,22 @@ from pipecat.workers.runner import WorkerRunner
 
 import cases
 import config
+import home
 import hosts
 import play
 import sarvam
 import switch
+import yes
 from browser import HEAR_RATE, SPEAK_RATE, BrowserSerializer, Captions
 from digits import digits_in
 from ending import Ending, MuteAtTheEnd, Say
 from hosts import Host, Permission
 from languages import language_of, with_language_note
 
-# How sure Prism must be that the caller said yes, or no, before we act on it.
-SURE = 0.8
+TwilioOptions = TwilioFrameSerializer.InputParams
+
 # How many times to ask before taking silence or confusion as a no.
 TRIES = 3
-
-PERMISSION_QUESTIONS = {
-    "yes": "Does the `answer` clearly say yes to the `question`?",
-    "no": "Does the `answer` say no to the `question`?",
-}
 
 # A game that has run out of time gets this long to finish what it is saying.
 LAST_WORDS_SECONDS = 180
@@ -136,14 +133,6 @@ class Listener(FrameProcessor):
         await self.push_frame(frame, direction)
 
 
-def judge(odds: dict[str, float]) -> str:
-    if odds["yes"] >= SURE and odds["no"] < 0.5:
-        return "yes"
-    if odds["no"] >= SURE and odds["yes"] < 0.5:
-        return "no"
-    return "unclear"
-
-
 class Gate(FrameProcessor):
     """Stands between the caller and the AI until permission is given.
 
@@ -170,29 +159,17 @@ class Gate(FrameProcessor):
             await self._judge(frame)
 
     async def _judge(self, frame: LLMContextFrame):
-        # Everything said since we asked, as a pause can split one answer in two.
-        said = []
-        for message in reversed(frame.context.get_messages()):
-            if message["role"] != "user":
-                break
-            said.insert(0, message["content"])
-        answer = " ".join(said)
-        try:
-            odds = await sarvam.decide(
-                {"question": self._permission.meaning, "answer": answer},
-                PERMISSION_QUESTIONS,
-            )
-        except Exception as error:
-            logger.warning(f"Couldn't judge the answer, so asking again: {error!r}")
-            odds = {"yes": 0.0, "no": 0.0}
-        verdict = judge(odds)
-        logger.info(f"Permission: {verdict} {odds}")
+        answer = yes.latest_words(frame.context.get_messages())
+        verdict = await yes.verdict(self._permission.meaning, answer)
 
         self._tries += 1
         if verdict == "yes":
             self._permission.on_yes()
             self._record.open()
-            if self._permission.yes:
+            if self._permission.then:
+                self._permission, self._tries = self._permission.then, 0
+                await self.push_frame(TTSSpeakFrame(self._permission.ask))
+            elif self._permission.yes:
                 await self._say_goodbye(self._permission.yes)
             else:
                 self._state = "open"
@@ -419,12 +396,26 @@ def make_voice(rate: int) -> Voice:
 
 async def run_call(websocket: WebSocket, stream_sid: str, call_sid: str, host: Host) -> CallRecord:
     """Hold one phone call, and return its record."""
+    hang_up = TwilioOptions()
     serializer = TwilioFrameSerializer(
         stream_sid=stream_sid,
         call_sid=call_sid,
         account_sid=config.TWILIO_ACCOUNT_SID,
         auth_token=config.TWILIO_AUTH_TOKEN,
+        params=hang_up,
     )
+
+    async def ring_home() -> None:
+        game = host.game
+        # Our end of the call is about to close, and that mustn't hang up on the player.
+        hang_up.auto_hang_up = False
+        try:
+            await home.connect(call_sid, host.address, game.case["code"], hosts.spoken_language(game))
+        except Exception:
+            hang_up.auto_hang_up = True
+            raise
+
+    host.ring_home = ring_home
     return await converse(websocket, serializer, host, config.PHONE_RATE, config.PHONE_RATE)
 
 

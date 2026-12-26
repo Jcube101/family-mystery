@@ -29,6 +29,7 @@ from twilio.twiml.voice_response import Connect, Hangup, Reject, VoiceResponse
 
 import cases
 import config
+import home
 import hosts
 import switch
 from call import live, run_browser_call, run_call
@@ -89,6 +90,7 @@ def stream_to(request: Request, call_sid: str, host: hosts.Host) -> Response:
     reply = VoiceResponse()
     connect = Connect()
     stream = connect.stream(url=f"wss://{request.headers['host']}/ws")
+    host.address = request.headers["host"]
     stream.parameter(name="pass", value=issue_pass(call_sid, host))
     reply.append(connect)
     return Response(str(reply), media_type="application/xml")
@@ -130,23 +132,39 @@ async def approve(request: Request, code: str):
     if not switch.is_open():
         return turn_away(form)
     try:
-        host = hosts.approval(code)
+        # We ring storytellers, so theirs is the number called.
+        host = hosts.approval(code, form["To"] if form.get("Direction", "").startswith("outbound") else "")
     except KeyError:
         return Response(status_code=404)
     return stream_to(request, form["CallSid"], host)
 
 
 @app.post("/play")
-async def play(request: Request, code: str, language: str = "en-IN"):
+async def play(request: Request, code: str = "", language: str = "en-IN", step: str = ""):
     if not (form := await call_from_twilio(request)):
         return Response(status_code=403)
     if not switch.is_open():
         return turn_away(form)
+    if step:  # a later point in a call home
+        reply = home.next_step(step, form, request.headers["host"], language) if language in hosts.LINES else None
+        return Response(reply, media_type="application/xml") if reply else Response(status_code=404)
     try:
         host = await hosts.play_case(code, language)
     except KeyError:
         return Response(status_code=404)
     return stream_to(request, form["CallSid"], host)
+
+
+@app.get("/web/said/{language}/{line}.wav")
+async def said(language: str, line: str):
+    """The fixed words of a call home, for Twilio to play. They name nobody."""
+    if language not in hosts.LINES or line not in home.LINES:
+        return Response(status_code=404)
+    try:
+        return Response(await home.said(line, language), media_type="audio/wav")
+    except Exception as error:
+        logger.error(f"Couldn't say {line}: {error!r}")
+        return Response(status_code=503)
 
 
 @app.websocket("/ws")
@@ -342,7 +360,7 @@ async def page_headers(request: Request, call_next):
 
 
 @app.api_route("/", methods=["GET", "HEAD"])
-async def home(request: Request):
+async def front_page(request: Request):
     # A shared link needs the picture's full address.
     words = {"base": html.escape(str(request.base_url)[:-1]), "web": page_files()}
     page = Template((WEB / "index.html").read_text(encoding="utf-8"))
