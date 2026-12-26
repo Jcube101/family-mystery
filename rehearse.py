@@ -34,7 +34,7 @@ class Player:
     def __init__(self, ws: aiohttp.ClientWebSocketResponse):
         self.ws, self.sound, self.to_say = ws, bytearray(), b""
         self.lines = 0
-        self.last_sound = self.started = time.monotonic()
+        self.last_sound = self.last_line = self.started = time.monotonic()
         self.clues = 0
 
     def note(self, text: str) -> None:
@@ -51,6 +51,7 @@ class Player:
                     self.note(f"HEARD {told['text']}")
                 elif told["type"] == "line":
                     self.lines += 1
+                    self.last_line = time.monotonic()
                     self.clues = len(told["clues"])
                     self.note(f"{told['who']}: {told['text']}  [{self.clues} clues]")
 
@@ -68,7 +69,9 @@ class Player:
         start = time.monotonic()
         while not self.ws.closed:
             now = time.monotonic()
-            if self.lines > lines and now - self.last_sound > QUIET:
+            # The words come before their sound, so a silence from before them doesn't count.
+            spoken = self.last_sound > self.last_line or now - self.last_line > PATIENCE
+            if self.lines > lines and spoken and now - self.last_sound > QUIET:
                 return True
             if self.lines == lines and now - start > PATIENCE:
                 return False
