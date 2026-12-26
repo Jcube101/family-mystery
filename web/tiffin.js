@@ -15,7 +15,7 @@ const POSES = [
   { boxes: [[0.35, 0.7, 0.62], [0, 0, 0], [0, 0, 0], [0, 0, 0]], lid: AWAY, frame: 9, turn: 0.06, look: 2.55, near: 1.25 },
   { boxes: [AWAY, [0.45, 0.7, 0.62], [0, 0, 0], [0, 0, 0]], lid: AWAY, frame: 9, turn: -0.1, look: 1.85, near: 1.25 },
   { boxes: [AWAY, AWAY, [0.55, 0.7, 0.62], [0, 0, 0]], lid: AWAY, frame: 9, turn: 0.1, look: 1.15, near: 1.25 },
-  { boxes: [AWAY, AWAY, AWAY, [0, 0, 0]], lid: [-2.7, 0, 0], frame: 9, turn: -0.12, look: 0.5, near: 1.5 },
+  { boxes: [AWAY, AWAY, AWAY, [0, 0, 0]], lid: [-BOTTOM * STEP, 0, 0], frame: 9, turn: -0.12, look: 0.5, near: 1.5 },
 ];
 const CALL = { boxes: [[0.72, 0, 0.2], [0.48, 0, 0.2], [0.24, 0, 0.2], [0, 0, 0]], lid: [1.25, 0, -0.12], frame: 9, turn: 0, look: 2.45, near: 0.76 };
 
