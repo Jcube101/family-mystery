@@ -67,5 +67,6 @@ def with_language_note(messages: list[dict], said: list[str] | None = None) -> l
         return messages
     said = said or [message["content"] for message in messages if message["role"] == "user"]
     name = NAMES[language_to_follow(said)]
-    note = f"[Reply in {name}, mixing in English words only if they do. If they ask for another language, use that.]"
+    mixing = "" if name == "English" else ", mixing in English words only if they do"
+    note = f"[Reply in {name}{mixing}. If they ask for another language, use that.]"
     return [*messages[:-1], {"role": "user", "content": f"{messages[-1]['content']}\n\n{note}"}]

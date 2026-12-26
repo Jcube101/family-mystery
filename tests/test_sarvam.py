@@ -68,6 +68,12 @@ def test_write_gives_up(monkeypatch):
         asyncio.run(sarvam.write(Pet, "Name it", "A cat"))
 
 
+def test_transliterate(monkeypatch):
+    sent = answer_with(monkeypatch, (200, {"transliterated_text": "செல்வம்"}))
+    assert asyncio.run(sarvam.transliterate("selvam", "ta-IN")) == "செல்வம்"
+    assert sent[0][0] == "/transliterate" and sent[0][1]["target_language_code"] == "ta-IN"
+
+
 def test_translate_splits_long_text(monkeypatch):
     sent = answer_with(monkeypatch, *[(200, {"translated_text": "க."})] * 2)
     assert asyncio.run(sarvam.translate("Word word word. " * 100, "ta-IN")) == "க. க."

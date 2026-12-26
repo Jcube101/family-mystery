@@ -27,7 +27,7 @@ HOST = "host"
 # How sure Prism must be. Tuned on two real games, so still rough.
 ADDRESSED = 0.8
 ADDRESSED_IN_SCRIPT = 0.5  # names in Tamil or Hindi script can't be matched by spelling
-OPENS = 0.5
+OPENS = 0.4
 THEORY = 0.8
 
 # How much of their own conversation a character is shown. With more, they copy their old lines.
@@ -58,7 +58,8 @@ Now and then, tease them towards asking about it. Never say what it is.
 """
 # Goes beside the caller's words, where the model can't miss it.
 JUST_ASKED = "[That is the question you were waiting for. Tell them this now, in your own words: {facts}]"
-JUST_CALLED = "[They only called your name. Answer in under six words, as if picking up a phone.]"
+JUST_CALLED = "[They only called your name and asked nothing. Say hello in under six words, and nothing else.]"
+ANSWER = "[Answer only what they just asked. Leave out anything you have already told them.]"
 
 HOST_PROMPT = """You are the warm AI host of a radio mystery called {title}, on the phone with a player.
 The scene: {scene}
@@ -83,17 +84,36 @@ SAFE_LINES = {
 FILLERS = {"hello", "hi", "hey", "ok", "okay", "the", "and", "now", "please", "no", "sorry"}
 
 
-def asked_for(said: str, names: list[str]) -> str | None:
+def spot_names(said: str, spellings: dict[str, str]) -> tuple[str, list[str]]:
+    """Put every name in `said` into its usual spelling. Also returns the words.
+
+    Names are often misheard ("Moragan" is Murugan), and in Tamil or Hindi they
+    come in another script, often with an ending attached.
+    """
+
+    def usual(match: re.Match) -> str:
+        word = match[0]
+        if word in spellings:
+            return spellings[word]
+        if not word.isascii():
+            # A Tamil name can lose its last mark when an ending follows.
+            starts = [s for s in spellings if not s.isascii() and len(s) >= 4 and word.startswith(s.rstrip("்"))]
+            return spellings[max(starts, key=len)] if starts else word
+        close = get_close_matches(word, spellings, 1, 0.75) if len(word) >= 5 else []
+        return spellings[close[0]] if close else word
+
+    text = re.sub(r"[\w\u0900-\u0d7f]+", usual, said.lower())
+    return text, re.findall(r"[\w\u0900-\u0d7f]+", text)
+
+
+def asked_for(said: str, names: list[str], spellings: dict[str, str] | None = None) -> str | None:
     """The person someone plainly calls or asks to talk to, or None if it isn't plain.
 
     Prism alone kept people with the character they were trying to leave.
+    `spellings` leads from other ways to write a word of a name to the usual one.
     """
     owner = {word: name for name in names for word in name.lower().split()}
-    words = re.sub(r"[^\w\s\u0900-\u0d7f]", " ", said.lower()).split()
-    # Names are often misheard: "Moragan" is Murugan.
-    words = [
-        (get_close_matches(word, owner, 1, 0.75) or [word])[0] if len(word) >= 5 else word for word in words
-    ]
+    said, words = spot_names(said, {**(spellings or {}), **{word: word for word in owner}})
     called = [owner[word] for word in words if word in owner]
     if not called:
         return None
@@ -111,7 +131,7 @@ def asked_for(said: str, names: list[str]) -> str | None:
         )
         if any(re.fullmatch(pattern, text) for pattern in plain):
             return name
-        if re.match(rf"\s*{either}\s*,", said.lower()):
+        if re.match(rf"\s*{either}\s*,", said):
             return name
     return None
 
@@ -122,6 +142,7 @@ class Game:
     def __init__(self, case: dict, stage: dict, speaking: str):
         self.case, self.speaking = case, speaking
         self.voices = stage["voices"]
+        self.spellings = stage.get("spellings", {})
         self.who = HOST  # who the caller is talking to
         self.speaker = HOST  # who answers this turn
         self.opened: list[int] = []
@@ -150,7 +171,7 @@ class Game:
         before = messages[start - 1]["content"] if start else ""
         # Someone who calls two names in a row, before anyone answers, wants the second.
         everyone = [*self.names, self.case["storyteller"]]
-        calls = [asked_for(message["content"], everyone) for message in messages[start:]]
+        calls = [asked_for(message["content"], everyone, self.spellings) for message in messages[start:]]
         called = next((name for name in reversed(calls) if name), None)
         if called == self.case["storyteller"]:
             called = HOST  # only a real phone call reaches the storyteller, and the host says so
@@ -159,20 +180,21 @@ class Game:
         self._turns = [turn for turn in self._turns if turn[0] < start] + [(start, self.speaker)]
         prompt = self._host() if self.speaker == HOST else self._character()
         spoken = [message["content"] for message in messages if message["role"] == "user"]
-        heard = with_language_note(self._heard(messages)[-MEMORY:], spoken)
-        if note := self._note(messages[start:]):
-            heard[-1] = {**heard[-1], "content": f"{heard[-1]['content']}\n{note}"}
-        return [{"role": "system", "content": prompt}, *heard]
+        heard = self._heard(messages)[-MEMORY:]
+        if note := self._note(messages[-1]["content"]):
+            heard[-1] = {**heard[-1], "content": f"{heard[-1]['content']}\n\n{note}"}
+        # The language comes last, or the reply can be in the wrong one.
+        return [{"role": "system", "content": prompt}, *with_language_note(heard, spoken)]
 
-    def _note(self, latest: list[dict]) -> str:
+    def _note(self, latest: str) -> str:
         if self.speaker == HOST:
             return ""
         if self._just_opened:
             facts = " ".join(self.case["clues"][i]["fact"] for i in self._just_opened)
             return JUST_ASKED.format(facts=facts)
-        words = re.sub(r"[^\w\s]", " ", latest[-1]["content"].lower()).split()
-        only_name = len(words) <= 3 and asked_for(" ".join(words), [self.speaker]) == self.speaker
-        return JUST_CALLED if only_name else ""
+        parts = {word: word for name in self.names for word in name.lower().split()}
+        _, words = spot_names(latest, {**self.spellings, **parts})
+        return JUST_CALLED if all(word in parts or word in FILLERS for word in words) else ANSWER
 
     async def _judge(self, said: str, before: str, called: str | None) -> list[int]:
         clues = {
@@ -242,7 +264,7 @@ class Game:
         mine = [(i, clue) for i, clue in enumerate(self.case["clues"]) if clue["held_by"] == self.speaker]
         told = [clue["fact"] for i, clue in mine if i in self.opened and i not in self._just_opened]
         waiting = [clue["unlock_when"] for i, clue in mine if i not in self.opened]
-        clues = "".join(f"You have already told them, and stand by it: {fact}\n" for fact in told)
+        clues = "".join(f"You have already told them this. Stand by it, but bring it up again only if they ask: {fact}\n" for fact in told)
         if waiting and not self._just_opened:
             clues += HOLDING_BACK.format(topic=waiting[0])
         return CHARACTER.format(
@@ -299,6 +321,14 @@ async def cast(case: dict) -> dict[str, str]:
     return voices
 
 
+async def other_spellings(names: list[str]) -> dict[str, str]:
+    """How each word of the names is written in Tamil and Hindi, so a caller can switch in those too."""
+    words = sorted({word for name in names for word in name.lower().split()})
+    pairs = [(word, language) for word in words for language in ("ta-IN", "hi-IN")]
+    written = await asyncio.gather(*(sarvam.transliterate(word, language) for word, language in pairs))
+    return {spelling.strip(): word for spelling, (word, _) in zip(written, pairs)}
+
+
 async def prepare(code: str, language: str) -> dict:
     """Cast the voices and write the opening, once. Kept in stage.json, which is safe to edit."""
     case = cases.load(code)
@@ -307,6 +337,12 @@ async def prepare(code: str, language: str) -> dict:
     stage.setdefault("scenes", {})
     if "voices" not in stage:
         stage["voices"] = await cast(case)
+    if "spellings" not in stage:
+        try:
+            names = [*(c["name"] for c in case["characters"]), case["storyteller"]]
+            stage["spellings"] = await other_spellings(names)
+        except Exception as error:
+            logger.warning(f"No Tamil and Hindi spellings this time, so Prism will spot those names: {error!r}")
     if language not in stage["scenes"]:
         text = opening(case)
         stage["scenes"][language] = text if language == "en-IN" else await sarvam.translate(text, language)

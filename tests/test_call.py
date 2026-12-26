@@ -489,7 +489,7 @@ def test_playing_a_case(monkeypatch):
     """A question opens a clue in the character's own voice, and a spoiler is swapped out."""
     shutil.copytree(Path(play.__file__).parent / "example", cases.CASES_DIR / "1210")
     names = ["Murugan", "Meenakshi Akka", "Selvam"]
-    stage = {"voices": dict(zip(names, ["v1", "v2", "v3"])), "scenes": {"en-IN": "A mystery."}}
+    stage = {"voices": dict(zip(names, ["v1", "v2", "v3"])), "scenes": {"en-IN": "A mystery."}, "spellings": {}}
     cases.write_json(cases.CASES_DIR / "1210" / "stage.json", stage)
 
     def judge(body):
@@ -526,7 +526,7 @@ def test_playing_a_case(monkeypatch):
 
 def add_example():
     shutil.copytree(Path(play.__file__).parent / "example", cases.CASES_DIR / "1210")
-    stage = {"voices": {"Murugan": "v1"}, "scenes": {"en-IN": "The curtain rises."}}
+    stage = {"voices": {"Murugan": "v1"}, "scenes": {"en-IN": "The curtain rises."}, "spellings": {}}
     cases.write_json(cases.CASES_DIR / "1210" / "stage.json", stage)
 
 

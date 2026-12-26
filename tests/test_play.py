@@ -64,7 +64,7 @@ def test_a_clue_waits_for_the_right_question_to_the_right_person(monkeypatch):
     prism(monkeypatch, "Murugan", clue_0=0.9)
     assert fact in ask(g, messages, "Who took the lunch?")[-1]["content"]
     prism(monkeypatch, "Murugan")
-    assert f"already told them, and stand by it: {fact}" in ask(g, messages, "I see, and then?")[0]["content"]
+    assert f"bring it up again only if they ask: {fact}" in ask(g, messages, "I see, and then?")[0]["content"]
 
 
 def test_characters_hear_only_their_own_conversation(monkeypatch):
@@ -104,14 +104,19 @@ def test_casting_gives_everyone_a_different_voice(monkeypatch):
     async def all_children(state, questions, timeout):
         return {name: {"man": 0.2, "woman": 0.1, "child": 0.7} for name in questions}
 
+    async def spell(text, language):
+        return f"{text}-{language}"
+
     monkeypatch.setattr(sarvam, "decide", all_children)
+    monkeypatch.setattr(sarvam, "transliterate", spell)
     stage = asyncio.run(play.prepare("1210", "en-IN"))
     assert len(set(stage["voices"].values())) == 3
+    assert stage["spellings"]["selvam-ta-IN"] == "selvam"
     assert "Murugan, station porter" in stage["scenes"]["en-IN"]
 
 
 def test_only_approved_cases_play():
-    stage = {"voices": {}, "scenes": {"en-IN": "Hi"}}
+    stage = {"voices": {}, "scenes": {"en-IN": "Hi"}, "spellings": {}}
     cases.write_json(cases.CASES_DIR / "1210" / "stage.json", stage)
     assert asyncio.run(play.begin("1210", "en-IN", ""))[1] == "Hi"
     cases.save("1210", {**cases.load("1210"), "status": "draft"})
@@ -187,3 +192,25 @@ def test_a_dodged_clue_can_be_asked_for_again(monkeypatch):
     prism(monkeypatch, told=0.1)
     assert asyncio.run(g.safe("I don't remember.")) == "I don't remember."
     assert not g.opened
+
+
+@pytest.mark.parametrize(
+    ("said", "expected"),
+    [
+        ("செல்வம்கிட்ட பேசணும்.", "Selvam"),
+        ("மீனாட்சி அக்கா, அப்பா என்ன கேட்டார்?", "Meenakshi Akka"),
+        ("சரி, செல்வத்தை பார்த்தீங்களா?", None),
+    ],
+)
+def test_names_in_tamil_script(said, expected):
+    spellings = {"செல்வம்": "selvam", "மீனாட்சி": "meenakshi", "அக்கா": "akka"}
+    assert play.asked_for(said, NAMES, spellings) == expected
+
+
+def test_a_game_starts_without_the_other_spellings(monkeypatch):
+    async def broken(*_):
+        raise TimeoutError
+
+    monkeypatch.setattr(sarvam, "transliterate", broken)
+    cases.write_json(cases.CASES_DIR / "1210" / "stage.json", {"voices": {}, "scenes": {"en-IN": "Hi"}})
+    assert "spellings" not in asyncio.run(play.prepare("1210", "en-IN"))

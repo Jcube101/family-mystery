@@ -1,4 +1,4 @@
-"""Sarvam calls that aren't part of the live conversation: decisions and case writing."""
+"""Sarvam calls that aren't part of the live conversation: decisions, case writing, translation and spelling."""
 
 import json
 import re
@@ -82,6 +82,18 @@ async def translate(text: str, language: str) -> str:
             response.raise_for_status()
             translated.append(response.json()["translated_text"])
     return " ".join(translated)
+
+
+async def transliterate(text: str, language: str) -> str:
+    """Write English letters in the script of another language."""
+    async with httpx.AsyncClient(timeout=5) as client:
+        response = await client.post(
+            f"{config.SARVAM_URL}/transliterate",
+            headers={"api-subscription-key": config.SARVAM_API_KEY},
+            json={"input": text, "source_language_code": "en-IN", "target_language_code": language},
+        )
+    response.raise_for_status()
+    return response.json()["transliterated_text"]
 
 
 async def write(shape: type[Shape], instructions: str, material: str) -> Shape:
