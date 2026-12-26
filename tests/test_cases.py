@@ -22,7 +22,7 @@ def draft(**changes):
         characters=[
             Character(name=n, role="r", style="s", memories=["a", "b"], wrong_theory="t") for n in NAMES
         ],
-        clues=[Clue(held_by=n, fact="f", unlock_when="u", origin="told") for n in NAMES],
+        clues=[Clue(held_by=n, fact="f", unlock_when="u", ask="a", origin="told") for n in NAMES],
         invented=["the hook"],
     )
     return Draft(case=case.model_copy(update=changes), sealed=Sealed(answer="Paati did.", heart=HEART))

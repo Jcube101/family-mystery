@@ -36,9 +36,11 @@ def game():
     return play.Game(cases.load("1210"), {"voices": dict(zip(NAMES, "abc"))}, "")
 
 
-def ask(g, messages, said, reply="Hm."):
+def ask(g, messages, said, reply="Hm.", told=True):
     messages.append({"role": "user", "content": said})
     prompt = asyncio.run(g.next_line(messages))
+    if told:
+        g._untold = []  # as if the reply had passed its check
     messages.append({"role": "assistant", "content": reply})
     return prompt
 

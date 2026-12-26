@@ -50,6 +50,7 @@ class Clue(Strict):
     held_by: str = Field(description="The exact name of the character who knows it")
     fact: str = Field(description="As the character would say it, starting with I, my or a name")
     unlock_when: str = Field(description="Two or three natural questions that would bring it out, starting with: Asked")
+    ask: str = Field(description="One short, plain question that would bring it out, as a player would ask it. Must not give away the fact")
     origin: Literal["told", "invented"]
 
 
@@ -229,6 +230,22 @@ async def check_line(code: str, line: str, facts: list[str]) -> tuple[bool, bool
         return True, False
     logger.info(f"Spoiler check: {odds}")
     return odds["answer"] >= SPOKEN_ANSWER or odds["heart"] >= LEAK, odds.get("told", 1) >= TOLD
+
+
+def stand_in(code: str, language: str) -> tuple[str, Path | None] | None:
+    """The ending in the storyteller's words, and a recording of it if there is one.
+
+    Only a made-up case has this, in ending.json. In a real one, nobody but the storyteller tells the ending.
+    Call it only once the player has found every clue.
+    """
+    path = CASES_DIR / code / "ending.json"
+    if not path.exists():
+        return None
+    endings = json.loads(path.read_text(encoding="utf-8"))
+    if language not in endings:
+        language = "en-IN"
+    clip = path.with_name(f"ending-{language}.wav")
+    return endings[language], clip if clip.exists() else None
 
 
 def ready_to_approve(case: dict) -> bool:

@@ -230,7 +230,7 @@ export async function show(canvas) {
       box.rotation.set(tilt + raised[i] * (0.2 + voice * 0.12), 0, raised[i] * voice * 0.05);
       box.visible = lift < 8.5;
     });
-    // The last box gives a rattle now and then, but never opens.
+    // The last box gives a rattle now and then. It opens only in a call, for the ending.
     const rattle = !still.matches && at > 4.6 && !calling && now % 3400 < 420 ? Math.sin(now / 16) * 0.012 : 0;
     tiffin.boxes[BOTTOM].rotation.z += rattle;
     raised[4] += ((calling && speaker === null ? 1 : 0) - raised[4]) * follow;

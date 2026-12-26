@@ -1,0 +1,149 @@
+"""How a game finishes: every clue found, or out of time. Also the host's tips along the way.
+
+One line follows another only when the voice falls silent, because each may be in a different voice.
+"""
+
+import asyncio
+from collections import deque
+from dataclasses import dataclass
+from pathlib import Path
+
+from loguru import logger
+from pipecat.frames.frames import (
+    BotStartedSpeakingFrame,
+    BotStoppedSpeakingFrame,
+    EndWorkerFrame,
+    Frame,
+    LLMContextFrame,
+    TTSSpeakFrame,
+    UserStartedSpeakingFrame,
+    UserStoppedSpeakingFrame,
+)
+from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
+from pipecat.turns.user_mute import BaseUserMuteStrategy
+
+import config
+import hosts
+import play
+from hosts import Host, Spoken
+
+# How long to wait for the player's guess before carrying on without it.
+GUESS_SECONDS = 12
+
+
+@dataclass
+class Say(TTSSpeakFrame):
+    """A fixed line in someone's voice."""
+
+    who: str = play.HOST
+    clip: Path | None = None
+
+    @property
+    def voice(self) -> str:
+        return config.TTS_VOICE if self.who == play.HOST else config.STORYTELLER_VOICE
+
+
+class Ending(FrameProcessor):
+    """Sits before the AI, and takes over from it once every clue is found."""
+
+    def __init__(self, host: Host):
+        super().__init__()
+        self._host = host
+        self._state = "playing"  # then "announcing", "guessing" and "closing"
+        self._lines: deque[Spoken] = deque()
+        self._talking = False  # whether any of our voices is
+        self._clock: asyncio.Task | None = None
+
+    @property
+    def muted(self) -> bool:
+        """The player can't cut off the last clue or anything after it, except to offer their guess."""
+        won = bool(self._host.game and self._host.game.won)
+        return self._state in ("announcing", "closing") or (won and self._state == "playing")
+
+    async def process_frame(self, frame: Frame, direction: FrameDirection):
+        await super().process_frame(frame, direction)
+        if isinstance(frame, BotStartedSpeakingFrame):
+            self._talking = True
+            await self._stop_clock()
+        elif isinstance(frame, UserStartedSpeakingFrame):
+            await self._stop_clock()
+            if self._host.game:
+                self._host.game.tip = None  # they have thought of something to ask
+        elif isinstance(frame, UserStoppedSpeakingFrame) and self._state == "guessing":
+            await self._start_clock()
+        elif isinstance(frame, LLMContextFrame) and self._state != "playing":
+            if self._state == "guessing":
+                await self._close(hosts.farewell(self._host.game))
+            return
+        await self.push_frame(frame, direction)
+        if isinstance(frame, BotStoppedSpeakingFrame):
+            self._talking = False
+            await self._after_silence()
+
+    async def _after_silence(self):
+        """Somebody has just finished talking."""
+        game = self._host.game
+        if self._state == "playing" and game and game.won:
+            self._state = "announcing"
+            await self._say(hosts.won(game))
+        elif self._state == "playing" and game and game.tip:
+            tip = await hosts.tip(game)
+            # They may have spoken while it was being translated.
+            if tip and game.tip and self._state == "playing":
+                game.tip = None
+                await self._say(Spoken(tip))
+        elif self._state == "announcing":
+            self._state = "guessing"
+            await self._start_clock()
+        elif self._state == "closing":
+            if self._lines:
+                await self._say(self._lines.popleft())
+            else:
+                await self.push_frame(EndWorkerFrame())
+
+    async def _say(self, line: Spoken):
+        await self.push_frame(Say(line.text, who=line.who, clip=line.clip))
+
+    async def _close(self, lines: list[Spoken]):
+        self._state = "closing"
+        await self._stop_clock()
+        self._lines.extend(lines)
+        if not self._talking:
+            await self._say(self._lines.popleft())
+
+    async def time_up(self) -> None:
+        """Say goodbye properly. A player who has every clue is left to finish."""
+        game = self._host.game
+        if not game:
+            await self.push_frame(EndWorkerFrame())
+        elif self._state == "playing" and not game.won:
+            logger.info("Out of time")
+            await self._close([hosts.time_up(game)])
+
+    async def _start_clock(self):
+        await self._stop_clock()
+        self._clock = self.create_task(self._wait_for_guess())
+
+    async def _stop_clock(self):
+        clock, self._clock = self._clock, None
+        if clock and clock is not asyncio.current_task():
+            await self.cancel_task(clock)
+
+    async def _wait_for_guess(self):
+        await asyncio.sleep(GUESS_SECONDS)
+        if self._state == "guessing":
+            self._clock = None
+            await self._close(hosts.farewell(self._host.game))
+
+    async def cleanup(self):
+        await self._stop_clock()
+        await super().cleanup()
+
+
+class MuteAtTheEnd(BaseUserMuteStrategy):
+    def __init__(self, ending: Ending):
+        super().__init__()
+        self._ending = ending
+
+    async def process_frame(self, frame: Frame) -> bool:
+        return self._ending.muted

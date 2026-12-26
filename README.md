@@ -40,6 +40,7 @@ If you talk over the AI, it stops and listens.
 | `hosts.py` | What the host says on a chat, a story call and an approval call |
 | `cases.py` | Turns a story into a case, with its ending in a separate file |
 | `play.py` | The characters: who answers, what they know, and which clues are open |
+| `ending.py` | How a game finishes, and the host's tips when a player is stuck |
 | `sarvam.py` | Sarvam's decisions (Prism), case writing (105B), translation (Mayura) and names in other scripts (transliteration) |
 | `example/` | A fictional case that is ready to play. Its ending is in there too, so no peeking. |
 | `languages.py` | Picks the voice's language from the script of each sentence |

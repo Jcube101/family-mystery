@@ -45,36 +45,42 @@
       "held_by": "Murugan",
       "fact": "Kamala's father was not in the signal cabin at lunch. Another man was on duty, so I left the tiffin with him.",
       "unlock_when": "Asked who he gave the lunch to, who was in the cabin, or whether her father was there",
+      "ask": "Who did you give the lunch to?",
       "origin": "invented"
     },
     {
       "held_by": "Murugan",
       "fact": "Her father got off the town bus that evening. He kept the carrier for a few minutes before I took it home.",
       "unlock_when": "Asked where her father was, when he came back, or whether her father touched the carrier",
+      "ask": "When did her father come back that evening?",
       "origin": "invented"
     },
     {
       "held_by": "Meenakshi Akka",
       "fact": "That morning Kamala's father asked me which bus goes to the big offices in town.",
       "unlock_when": "Asked about her father that morning, whether he spoke to her, or where he was going",
+      "ask": "Did her father speak to you that morning?",
       "origin": "invented"
     },
     {
       "held_by": "Meenakshi Akka",
       "fact": "Her father's wrist was bare. He said his watch was being repaired, but the repair shop is shut on Fridays.",
       "unlock_when": "Asked about his watch, how he looked, or what was different about him",
+      "ask": "Was there anything different about her father that day?",
       "origin": "told"
     },
     {
       "held_by": "Selvam",
       "fact": "My father gave me lemon sweets to keep quiet.",
       "unlock_when": "Asked where the sweet came from, or who told him to keep quiet",
+      "ask": "Who gave you the lemon sweets?",
       "origin": "invented"
     },
     {
       "held_by": "Selvam",
       "fact": "There was something flat under the lowest box.",
       "unlock_when": "Asked what was in the carrier, or why he shouted",
+      "ask": "What was inside the carrier?",
       "origin": "invented"
     }
   ],

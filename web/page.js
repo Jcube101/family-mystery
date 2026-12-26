@@ -3,7 +3,8 @@ import { call, Problem } from "./talk.js";
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const $ = (id) => document.getElementById(id);
 const body = document.body, panel = $("call"), page = $("page");
-const SUSPECTS = ["Murugan", "Meenakshi Akka", "Selvam"];
+// Each has a box of the tiffin carrier. Paati's is the last, and opens only at the very end.
+const BOXES = ["Murugan", "Meenakshi Akka", "Selvam", "Paati"], STORYTELLER = "Paati", CLUES = 6;
 
 // Is anyone there?
 let lines = { open: false, browser: false, number: "" };
@@ -58,7 +59,7 @@ const AFTER = {
   busy: ["Every line is busy", "Give it a few minutes and try again."],
   broken: ["The call didn’t go through", "Check your connection and try again."],
 };
-let current = null, attempt = 0, found = 0;
+let current = null, attempt = 0, found = 0, left = [], heardEnding = false;
 
 function state(name, status) {
   panel.dataset.state = name;
@@ -86,15 +87,20 @@ function ended(title, text, again = "Try again") {
 
 function goodbye() {
   current?.stop();
+  if (heardEnding) return ended("Case closed", "You found all six clues, and Paati told you the rest. This Paati was made up. In your own family’s case, only the person who lived it can tell you. Who will you ring?", "Play again");
+  if (found === CLUES) return ended("You found everything", "Only Paati knows how it ends, and you hung up just before she picked up. Next time, stay on the line.", "Play again");
+  const names = left.length > 1 ? `${left.slice(0, -1).join(", ")} and ${left.at(-1)} still know` : `${left[0]} still knows`;
   ended("So, what really happened?", found
-    ? `You opened ${found} of 6 clues. In your own family’s case, this is when you’d ring the person who lived it.`
+    ? `You found ${found} of ${CLUES} clues. ${names} something you haven’t heard. Find every clue, and you’ll be put through to Paati for the ending.`
     : "Nobody gave you a clue this time. Ask what they saw, and who else was there.", "Play again");
 }
 
-function listClues(clues) {
+function listClues(clues, holders = []) {
   found = clues.length;
-  $("clues-title").textContent = `Clues, ${found} of 6`;
-  $("clues").replaceChildren(...clues.map(({ from, fact }) => {
+  left = holders;
+  $("clues-title").textContent = `Clues, ${found} of ${CLUES}`;
+  $("left").textContent = found === CLUES ? "You’ve found everything." : left.length ? `Still holding something back: ${left.join(", ")}` : "";
+  $("clues").replaceChildren(...clues.toReversed().map(({ from, fact }) => {
     const item = document.createElement("li"), name = document.createElement("b");
     name.textContent = from;
     item.append(name, fact);
@@ -110,6 +116,7 @@ async function start() {
   $("heard").textContent = "";
   $("mute").setAttribute("aria-pressed", "false");
   $("mute").textContent = "Mute";
+  heardEnding = false;
   listClues([]);
   state("connecting", "Connecting");
   $("hang-up").focus();
@@ -120,12 +127,12 @@ async function start() {
         if (mine !== attempt) return;
         if (message.type === "heard") $("heard").textContent = message.text;
         if (message.type !== "line") return;
-        const suspect = SUSPECTS.indexOf(message.who);
-        $("who").textContent = suspect < 0 ? "Your host" : message.who;
+        const box = BOXES.indexOf(message.who);
+        if (message.who === STORYTELLER) heardEnding = true;
+        $("who").textContent = box < 0 ? "Your host" : message.who === STORYTELLER ? "Paati, played by an AI" : message.who;
         $("line").textContent = message.text;
-        $("heard").textContent = suspect < 0 && !$("heard").textContent ? "" : $("heard").textContent;
-        tiffin?.speaking(suspect < 0 ? null : suspect);
-        listClues(message.clues);
+        tiffin?.speaking(box < 0 ? null : box);
+        listClues(message.clues, message.left);
       },
       async end() {
         if (mine !== attempt) return;

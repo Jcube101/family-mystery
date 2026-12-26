@@ -28,7 +28,12 @@ HOST = "host"
 ADDRESSED = 0.8
 ADDRESSED_IN_SCRIPT = 0.5  # names in Tamil or Hindi script can't be matched by spelling
 OPENS = 0.4
+OPENS_AFTER_TIP = 0.25  # once the host has given the question away, nearly any version of it will do
 THEORY = 0.8
+
+# How many questions in a row may find nothing before a character points the way, and before the host does.
+NUDGE_AFTER = 2
+TIP_AFTER = 3
 
 # How much of their own conversation a character is shown. With more, they copy their old lines.
 MEMORY = 8
@@ -61,6 +66,9 @@ JUST_ASKED = "[That is the question you were waiting for. Tell them this now, in
 JUST_CALLED = "[They only called your name and asked nothing. Say hello in under six words, and nothing else.]"
 ANSWER = "[Answer only what they just asked. Leave out what they didn't ask about.]"
 ALREADY_TOLD = "[You have told them this before. Never deny it, but say it again only if they ask about it: {facts}]"
+NOT_MINE = "[You don't know this, but {name} does. Say so in your own way, and tell them to ask {name}.]"
+NUDGE = "[Then tease them: there is something you haven't told them. Steer them towards this, without saying what it is: {topic}]"
+NOTHING_LEFT = "[You have told them everything you know. Then send them to {name}, who knows more.]"
 
 HOST_PROMPT = """You are the warm AI host of a radio mystery called {title}, on the phone with a player.
 The scene: {scene}
@@ -140,14 +148,21 @@ def asked_for(said: str, names: list[str], spellings: dict[str, str] | None = No
 class Game:
     """One play of a case. Knows nothing of phones or sound."""
 
-    def __init__(self, case: dict, stage: dict, speaking: str):
+    def __init__(self, case: dict, stage: dict, speaking: str, language: str = "en-IN"):
         self.case, self.speaking = case, speaking
         self.voices = stage["voices"]
         self.spellings = stage.get("spellings", {})
         self.who = HOST  # who the caller is talking to
         self.speaker = HOST  # who answers this turn
         self.opened: list[int] = []
+        self.won = False  # every clue has been found and told
+        self.language = language  # what the last reply was in
+        self.tip: dict | None = None  # a clue the host should point to after this reply
         self._just_opened: list[int] = []
+        self._untold: list[int] = []  # opened, but the reply hasn't been checked yet
+        self._tipped: set[int] = set()
+        self._dry = 0  # questions in a row that found nothing
+        self._knows_instead: str | None = None  # someone else who could answer this question
         self._turns: list[tuple[int, str]] = []  # where each turn starts, and who answers it
 
     @property
@@ -163,8 +178,31 @@ class Game:
         """Names for Sarvam to listen out for."""
         return [*self.names, self.case["storyteller"]]
 
+    @property
+    def found(self) -> list[dict]:
+        """The clues that have been told, not only asked for."""
+        return [self.case["clues"][i] for i in self.opened if i not in self._untold]
+
+    @property
+    def waiting(self) -> list[int]:
+        """The clues still to find."""
+        return [i for i in range(len(self.case["clues"])) if i not in self.opened]
+
+    @property
+    def still_know_something(self) -> list[str]:
+        holders = {self.case["clues"][i]["held_by"] for i in self.waiting}
+        return [name for name in self.names if name in holders]
+
+    def _next_clue(self) -> int | None:
+        """The clue to steer towards: one from whoever they are talking to, if there is one."""
+        mine = [i for i in self.waiting if self.case["clues"][i]["held_by"] == self.who]
+        return next(iter(mine or self.waiting), None)
+
     async def next_line(self, messages: list[dict]) -> list[dict]:
         """Decide who answers the caller's latest words, and return what to ask the model."""
+        # If the caller cut in before a clue was told, it hasn't been found yet.
+        self.opened = [i for i in self.opened if i not in self._untold]
+        self._untold, self.tip = [], None
         start = len(messages)
         while start and messages[start - 1]["role"] == "user":
             start -= 1
@@ -182,6 +220,7 @@ class Game:
         prompt = self._host() if self.speaker == HOST else self._character()
         spoken = [message["content"] for message in messages if message["role"] == "user"]
         heard = self._heard(messages)[-MEMORY:]
+        self._count_dry(messages[-1]["content"])
         if note := self._note(messages[-1]["content"]):
             # A misheard name makes a character argue about their name, so give them the right one.
             latest = self.speaker if note == JUST_CALLED else heard[-1]["content"]
@@ -189,19 +228,45 @@ class Game:
         # The language comes last, or the reply can be in the wrong one.
         return [{"role": "system", "content": prompt}, *with_language_note(heard, spoken)]
 
+    def _only_called(self, latest: str) -> bool:
+        parts = {word: word for name in self.names for word in name.lower().split()}
+        _, words = spot_names(latest, {**self.spellings, **parts})
+        return all(word in parts or word in FILLERS for word in words)
+
+    def _count_dry(self, latest: str) -> None:
+        if self.speaker == HOST:
+            # They asked the host for help or offered a theory, and the host's prompt holds a tip.
+            self._dry = 0
+        elif self._just_opened:
+            self._dry = 0
+        elif not self._only_called(latest):
+            self._dry += 1
+        if self._dry >= TIP_AFTER and (i := self._next_clue()) is not None:
+            self._dry = 0
+            self._tipped.add(i)
+            self.tip = self.case["clues"][i]
+
     def _note(self, latest: str) -> str:
         if self.speaker == HOST:
             return ""
         if self._just_opened:
             facts = " ".join(self.case["clues"][i]["fact"] for i in self._just_opened)
             return JUST_ASKED.format(facts=facts)
-        parts = {word: word for name in self.names for word in name.lower().split()}
-        _, words = spot_names(latest, {**self.spellings, **parts})
-        if all(word in parts or word in FILLERS for word in words):
+        if self._only_called(latest):
             return JUST_CALLED
         clues = [self.case["clues"][i] for i in self.opened]
         told = " ".join(clue["fact"] for clue in clues if clue["held_by"] == self.speaker)
-        return f"{ANSWER} {ALREADY_TOLD.format(facts=told)}" if told else ANSWER
+        notes = [ANSWER]
+        if told:
+            notes.append(ALREADY_TOLD.format(facts=told))
+        mine = [i for i in self.waiting if self.case["clues"][i]["held_by"] == self.speaker]
+        if self._knows_instead:
+            notes.append(NOT_MINE.format(name=self._knows_instead))
+        elif self._dry >= NUDGE_AFTER and mine:
+            notes.append(NUDGE.format(topic=self.case["clues"][mine[0]]["unlock_when"]))
+        elif self._dry and not mine and self.waiting:
+            notes.append(NOTHING_LEFT.format(name=self.still_know_something[0]))
+        return " ".join(notes)
 
     async def _judge(self, said: str, before: str, called: str | None) -> list[int]:
         clues = {
@@ -228,6 +293,7 @@ class Game:
             )
         except Exception as error:
             logger.warning(f"Couldn't judge what was said, so no clue opens: {error!r}")
+            self._knows_instead = None
             self.who = self.speaker = called or self.who
             return []
 
@@ -237,14 +303,17 @@ class Game:
             self.who = called
         elif odds["who"][name] >= sure:
             self.who = name
-        # The host takes a theory, and then the caller is back with whoever they were asking.
-        self.speaker = HOST if odds["theory"] >= THEORY else self.who
-        just_opened = [
-            i
-            for i, clue in enumerate(self.case["clues"])
-            if clue["held_by"] == self.speaker and odds.get(f"clue_{i}", 0) >= OPENS
+        asked_about = [
+            i for i in self.waiting if odds.get(f"clue_{i}", 0) >= (OPENS_AFTER_TIP if i in self._tipped else OPENS)
         ]
+        just_opened = [i for i in asked_about if self.case["clues"][i]["held_by"] == self.who]
+        # The host takes a theory, and then the caller is back with whoever they were asking.
+        # A theory that asks the right thing still earns its clue.
+        self.speaker = HOST if odds["theory"] >= THEORY and not just_opened else self.who
+        elsewhere = [self.case["clues"][i]["held_by"] for i in asked_about if odds[f"clue_{i}"] >= OPENS]
+        self._knows_instead = elsewhere[0] if elsewhere and not just_opened else None
         self.opened += just_opened
+        self._untold = list(just_opened)
         logger.info(f"Answering: {self.speaker}. Opened clues: {just_opened}. {odds}")
         return just_opened
 
@@ -259,10 +328,11 @@ class Game:
         ]
 
     def _host(self) -> str:
-        waiting = [clue for i, clue in enumerate(self.case["clues"]) if i not in self.opened]
         hint = "they have found every clue, so it is time to ring the storyteller"
-        if waiting:
-            hint = f"talk to {waiting[0]['held_by']}. What helps: {waiting[0]['unlock_when']}"
+        if (i := self._next_clue()) is not None:
+            clue = self.case["clues"][i]
+            self._tipped.add(i)
+            hint = f"talk to {clue['held_by']}. What helps: {clue['unlock_when']}"
         return HOST_PROMPT.format(
             **self.case, names=", ".join(self.names), hint=hint, speaking=self.speaking
         )
@@ -282,6 +352,15 @@ class Game:
 
     async def safe(self, line: str) -> str:
         """The line itself, or a harmless one if it would spoil the ending."""
+        spoken = await self._checked(line)
+        self._untold = []
+        self.language = str(language_of(spoken))
+        self.won = not self.waiting
+        if self.won:
+            self.tip = None
+        return spoken
+
+    async def _checked(self, line: str) -> str:
         facts = [self.case["clues"][i]["fact"] for i in self._just_opened]
         spoils, told = await cases.check_line(self.case["code"], line, facts)
         if not spoils and not told:
@@ -368,7 +447,7 @@ async def begin(code: str, language: str, speaking: str) -> tuple[Game, str]:
     if case["status"] != "approved":
         raise KeyError(code)
     stage = await prepare(code, language)
-    return Game(case, stage, speaking), stage["scenes"][language]
+    return Game(case, stage, speaking, language), stage["scenes"][language]
 
 
 async def rehearse(code: str, language: str, questions: Path | None) -> None:
@@ -377,7 +456,7 @@ async def rehearse(code: str, language: str, questions: Path | None) -> None:
     import hosts
 
     stage = await prepare(code, language)
-    game = Game(cases.load(code), stage, hosts.SPEAKING)
+    game = Game(cases.load(code), stage, hosts.SPEAKING, language)
     client = AsyncOpenAI(
         api_key=config.SARVAM_API_KEY,
         base_url=f"{config.SARVAM_URL}/v1",
@@ -402,6 +481,14 @@ async def rehearse(code: str, language: str, questions: Path | None) -> None:
         line = await game.safe(reply.choices[0].message.content or "")
         messages.append({"role": "assistant", "content": line})
         print(f"{game.speaker}: {line}")
+        if game.tip and (tip := await hosts.tip(game)):
+            print(f"{HOST}: {tip}")
+        if game.won:
+            print(f"{HOST}: {hosts.won(game).text}")
+            if not script:
+                await asyncio.to_thread(input, "\nYou: ")
+            print("\n".join(f"{line.who}: {line.text}" for line in hosts.farewell(game)))
+            break
     print(f"\nClues opened: {len(game.opened)} of {len(game.case['clues'])}")
 
 

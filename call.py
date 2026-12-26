@@ -3,6 +3,7 @@
 import asyncio
 import json
 import time
+import wave
 from datetime import datetime
 from pathlib import Path
 
@@ -21,6 +22,7 @@ from pipecat.frames.frames import (
     OutputTransportMessageUrgentFrame,
     STTUpdateSettingsFrame,
     TranscriptionFrame,
+    TTSAudioRawFrame,
     TTSSpeakFrame,
 )
 from pipecat.observers.user_bot_latency_observer import UserBotLatencyObserver
@@ -53,6 +55,7 @@ import sarvam
 import switch
 from browser import HEAR_RATE, SPEAK_RATE, BrowserSerializer, Captions
 from digits import digits_in
+from ending import Ending, MuteAtTheEnd, Say
 from hosts import Host, Permission
 from languages import language_of, with_language_note
 
@@ -65,6 +68,9 @@ PERMISSION_QUESTIONS = {
     "yes": "Does the `answer` clearly say yes to the `question`?",
     "no": "Does the `answer` say no to the `question`?",
 }
+
+# A game that has run out of time gets this long to finish what it is saying.
+LAST_WORDS_SECONDS = 180
 
 CALLS_DIR = Path(__file__).parent / "calls"
 
@@ -292,12 +298,35 @@ class MuteOnceClosed(BaseUserMuteStrategy):
         return self._gate.closed
 
 
+def read_clip(path: Path) -> tuple[bytes, int]:
+    with wave.open(str(path)) as clip:
+        if clip.getnchannels() != 1 or clip.getsampwidth() != 2:
+            raise ValueError("it must be 16-bit mono")
+        return clip.readframes(clip.getnframes()), clip.getframerate()
+
+
 class Voice(SarvamTTSService):
     """Sarvam's voice, told which language each sentence is in before saying it."""
 
     speaker = config.TTS_VOICE  # whoever is talking now
+    clip: Path | None = None  # a recording to play in place of the next line
+
+    async def process_frame(self, frame: Frame, direction: FrameDirection):
+        if isinstance(frame, Say):
+            self.speaker, self.clip = frame.voice, frame.clip
+        await super().process_frame(frame, direction)
 
     async def run_tts(self, text: str, context_id: str):
+        clip, self.clip = self.clip, None
+        if clip:
+            try:
+                sound, rate = read_clip(clip)
+            except Exception as error:
+                logger.error(f"Couldn't read {clip.name}, so using the live voice: {error!r}")
+            else:
+                for start in range(0, len(sound), rate // 5 * 2):  # 200 ms at a time
+                    yield TTSAudioRawFrame(sound[start : start + rate // 5 * 2], rate, 1, context_id=context_id)
+                return
         code = self.language_to_service_language(language_of(text))
         if (code, self.speaker) != (self._settings.language, self._settings.voice):
             await self._update_settings(self.Settings(language=code, voice=self.speaker))
@@ -319,7 +348,7 @@ class Prompter(FrameProcessor):
             if game := self._host.game:
                 messages = await game.next_line(messages)
                 self._voice.speaker = game.voice
-                self._record.add(answering=game.speaker, clues_opened=len(game.opened))
+                self._record.add(answering=game.speaker, clues_opened=len(game.found))
             else:
                 messages = [
                     {"role": "system", "content": self._host.prompt},
@@ -414,19 +443,22 @@ async def converse(
 ) -> CallRecord:
     record = CallRecord(hold=host.save_after_yes)
     # The caller always hears that this is an AI and that we keep a record.
-    mutes = [MuteUntilFirstBotCompleteUserMuteStrategy()]
+    ending = Ending(host)
+    mutes = [MuteUntilFirstBotCompleteUserMuteStrategy(), MuteAtTheEnd(ending)]
     gates = []
     if host.permission or host.asks_code:
         gate = Gate(host.permission, record) if host.permission else CodeDesk(host)
         gates.append(gate)
         mutes.append(MuteOnceClosed(gate))
 
+    seconds = (host.minutes or config.MAX_CALL_MINUTES) * 60
+    is_game = bool(host.game or host.asks_code)
     transport = FastAPIWebsocketTransport(
         websocket=websocket,
         params=FastAPIWebsocketParams(
             audio_in_enabled=True,
             audio_out_enabled=True,
-            session_timeout=int((host.minutes or config.MAX_CALL_MINUTES) * 60),
+            session_timeout=int(seconds + (LAST_WORDS_SECONDS if is_game else 0)),
             serializer=serializer,
         ),
     )
@@ -452,6 +484,7 @@ async def converse(
                 Listener(record),
                 turns.user(),
                 *gates,
+                ending,
                 Prompter(host, voice, record),
                 make_brain(),
                 Censor(host),
@@ -507,13 +540,20 @@ async def converse(
         logger.info("The lines were closed, so this call ends")
         await worker.cancel()
 
+    async def end_when_time_is_up():
+        await asyncio.sleep(seconds)
+        await ending.time_up()
+
     runner = WorkerRunner(handle_sigint=False)
     await runner.add_workers(worker)
-    watch = asyncio.create_task(end_if_switched_off())
+    watches = [asyncio.create_task(end_if_switched_off())]
+    if is_game:
+        watches.append(asyncio.create_task(end_when_time_is_up()))
     live.add(worker)
     try:
         await runner.run()
     finally:
         live.discard(worker)
-        watch.cancel()
+        for watch in watches:
+            watch.cancel()
     return record

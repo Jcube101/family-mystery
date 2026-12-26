@@ -33,6 +33,13 @@ Decisions with their reasons, and surprises worth not repeating.
 - **A character sees only its last few lines.** With the whole conversation, it copied its old replies.
 - **A line that can't be checked isn't spoken.** That costs a dull answer now and then, not a spoiler.
 
+- **The player guesses before the ending, and nobody marks the guess.** Hearing the truth right after committing to an
+  idea is the payoff. Judging it would let the host give the ending away.
+- **Lines in different voices wait for silence between them.** We don't know if Sarvam finishes a sentence in the old
+  voice when the voice changes halfway through, so the finish never asks it to.
+- **A made-up case gets a stand-in for the storyteller, and says so.** Without one, a visitor who wins has nobody to ring.
+  Its words sit in their own file, which is read only after the last clue.
+
 - **Keypad and voice both work for the code,** because digits are easy to mishear on a phone line. Keys
   arrive inside Twilio's audio stream, so no extra Twilio step is needed.
 
@@ -47,6 +54,9 @@ Decisions with their reasons, and surprises worth not repeating.
 
 ## Surprises
 
+- **Players were getting stuck at five clues out of six.** Nothing told them who still knew something, and finding all six
+  did nothing at all.
+- **A clue counted as found even if the player talked over it before it was said.** It now waits until it has been told.
 - **Asking Prism about clues already found hid the new ones.** With them included, a direct question scored about 0.2
   for its clue instead of 0.5 to 0.75. It is now asked only about clues still waiting.
 - **Naming the storyteller to the characters made them invent things about her.** One credited her with something

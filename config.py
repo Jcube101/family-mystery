@@ -26,6 +26,9 @@ CAST_VOICES = {
     "child": ["kunal_hi_kids", "chhavi_hi_kids"],
 }
 
+# Plays the storyteller at the end of a made-up case, when there is no recording. Never used for a real family's.
+STORYTELLER_VOICE = os.getenv("STORYTELLER_VOICE") or "shalini_enhi_companion"
+
 # Caps what a forgotten or unwanted call can cost.
 MAX_CALL_MINUTES = float(os.getenv("MAX_CALL_MINUTES") or 10)
 

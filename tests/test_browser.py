@@ -16,6 +16,7 @@ import call
 import cases
 import config
 import phone
+import play
 import server
 import switch
 
@@ -111,7 +112,7 @@ def test_what_the_page_is_told(monkeypatch):
     first = next(m for m in seen if m["type"] == "line")
     assert first["who"] == "host" and "I'm an AI" in first["text"] and "curtain" in first["text"]
     assert {"type": "heard", "text": "Murugan, hello there."} in seen
-    assert {"type": "line", "who": "Murugan", "text": "Hello to you.", "clues": []} in seen
+    assert {"type": "line", "who": "Murugan", "text": "Hello to you.", "clues": [], "left": play.Game(cases.load("1210"), {"voices": {}}, "").names} in seen
 
 
 def test_closing_the_lines_ends_a_browser_call(monkeypatch):

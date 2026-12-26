@@ -33,6 +33,8 @@ These are Job's calls. Don't change them without asking.
   `sealed.json` holds the ending: never load it into anything that runs a character.
 - `play.py`: the game, with no phone code in it. `Game` must never see `sealed.json`. The only code that
   opens it during a game is `cases.check_line`, which returns only yes or no.
+- `ending.py`: what happens once every clue is found, or time runs out, and the host's tips. Only a made-up case may
+  have `ending.json`, a stand-in's telling of the ending. `cases.stand_in` reads it, after the last clue and never before.
 - `sarvam.py`: Prism decisions, case writing, translation and transliteration.
 - After changing a character's prompt, run `play.py 1210 --questions example/questions.txt` twice. Tests can't judge how characters talk.
 - `switch.py`: whether any call may happen. Every new way to start a call must check it.

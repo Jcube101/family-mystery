@@ -65,6 +65,7 @@
 
 ## 4. The call home 📋
 
+- Built and tested with stand-ins: the finish. The host sends the player to the storyteller once every clue is found
 - Hand the caller to the storyteller for the ending
 - Try it with real callers
 - Demo video
@@ -78,6 +79,8 @@
 
 ## Changelog
 
+- **2026-12-26:** Gave the game a finish. Finding every clue brings the host in, then the ending, told by an AI stand-in in
+  the made-up case. Stuck players get pointed the right way. Not tried with the real voices yet.
 - **2026-12-26:** Tuned the characters after two full browser games: they keep to their facts, repeat themselves
   less, always tell a clue that has opened, and hear their names in Tamil and Hindi script. The host gives hints.
 - **2026-12-26:** Added a landing page, playing the fictional case from the browser, and a switch that closes every line.

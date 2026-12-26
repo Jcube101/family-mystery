@@ -16,6 +16,7 @@ from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 from pipecat.serializers.base_serializer import FrameSerializer
 
 import play
+from ending import Say
 from hosts import Host
 
 HEAR_RATE = 16000
@@ -55,12 +56,14 @@ class Captions(FrameProcessor):
         if isinstance(frame, LLMTextFrame | TTSSpeakFrame) and frame.text.strip():
             game = self._host.game
             speaker = game.speaker if game and isinstance(frame, LLMTextFrame) else play.HOST
-            clues = [game.case["clues"][i] for i in game.opened] if game else []
+            if isinstance(frame, Say):
+                speaker = frame.who
             message = {
                 "type": "line",
                 "who": speaker,
                 "text": frame.text.strip(),
-                "clues": [{"from": clue["held_by"], "fact": clue["fact"]} for clue in clues],
+                "clues": [{"from": clue["held_by"], "fact": clue["fact"]} for clue in (game.found if game else [])],
+                "left": game.still_know_something if game else [],
             }
             await self.push_frame(OutputTransportMessageUrgentFrame(message=message))
         await self.push_frame(frame, direction)

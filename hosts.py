@@ -2,9 +2,13 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
+
+from loguru import logger
 
 import cases
 import play
+import sarvam
 
 SPEAKING = """- You can speak English, Tamil, Hindi, Bengali, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi and Odia.
 - Reply in the language of the caller's latest message, even if you spoke another one before. If they mix, mix naturally.
@@ -59,6 +63,15 @@ LINES = {
         "approve_again": "Sorry, I want to be sure. May your family play it? Please say yes or no.",
         "approve_yes": "Thank you. It's open for your family now. When they ask how it ends, only you can tell them. Goodbye!",
         "approve_no": "That's fine. I'll keep it closed, and nobody can play it. Goodbye, and take care.",
+        "tip": "A tip from your host. Try asking {name}: {ask}",
+        "won": "That's it, you've found every clue! Nobody here can tell you more. So, what do you think really happened?",
+        "ring_them": "Hold on to that thought. Only {storyteller} knows the truth, so ring {storyteller} now and ask what "
+        "really happened. Thank you for playing. Goodbye!",
+        "put_through": "Hold on to that thought. Only {storyteller} knows the truth. This story is made up, so an AI voice "
+        "is playing {storyteller}. I'm putting you through now.",
+        "finish": "And that's the whole story. Now ring someone in your own family, and ask for one of theirs. Goodbye!",
+        "time_up": "I'm sorry, we're out of time. You found {found} of the {total} clues. Next time, have another word "
+        "with {name}. Goodbye!",
     },
     "ta-IN": {
         "hello": "வணக்கம்! நான் ஒரு AI radio host. இந்த call எழுத்துல பதிவாகுது.",
@@ -78,6 +91,16 @@ LINES = {
         "approve_again": "மன்னிக்கணும், உறுதியா தெரிஞ்சுக்கணும். உங்க குடும்பம் இதை விளையாடலாமா? ஆமா இல்ல வேண்டாம்னு சொல்லுங்க.",
         "approve_yes": "ரொம்ப நன்றி. இனிமே உங்க குடும்பம் இதை விளையாடலாம். முடிவு என்னன்னு கேட்டா, நீங்க மட்டும்தான் சொல்ல முடியும். வணக்கம்!",
         "approve_no": "சரிங்க. இதை மூடியே வைக்கிறேன், யாரும் விளையாட முடியாது. வணக்கம், உடம்பைப் பாத்துக்கோங்க.",
+        "tip": "உங்க host-கிட்ட இருந்து ஒரு tip. {name} கிட்ட இதைக் கேட்டுப் பாருங்க: {ask}",
+        "won": "அவ்வளவுதான், எல்லா clue-வும் கண்டுபிடிச்சிட்டீங்க! இதுக்கு மேல இங்க யாராலயும் சொல்ல முடியாது. "
+        "சரி, உண்மையில என்ன நடந்திருக்கும்னு நீங்க நினைக்கிறீங்க?",
+        "ring_them": "அதை மனசுல வெச்சுக்கோங்க. உண்மை {storyteller}-க்கு மட்டும்தான் தெரியும். இப்பவே {storyteller}-ஐ "
+        "கூப்பிட்டு, என்ன நடந்துச்சுன்னு கேளுங்க. விளையாடினதுக்கு நன்றி. வணக்கம்!",
+        "put_through": "அதை மனசுல வெச்சுக்கோங்க. உண்மை {storyteller}-க்கு மட்டும்தான் தெரியும். இது கற்பனைக் கதை, "
+        "அதனால {storyteller}-ஆ பேசப் போறது ஒரு AI குரல். இதோ, இப்போ இணைக்கிறேன்.",
+        "finish": "இதுதான் முழுக் கதை. இப்போ உங்க குடும்பத்துல ஒருத்தரைக் கூப்பிட்டு, அவங்க கதையைக் கேளுங்க. வணக்கம்!",
+        "time_up": "மன்னிக்கணும், நேரம் முடிஞ்சிருச்சு. {total} clue-ல {found} கண்டுபிடிச்சிருக்கீங்க. அடுத்த தடவை "
+        "{name} கிட்ட இன்னும் கொஞ்சம் பேசிப் பாருங்க. வணக்கம்!",
     },
     "hi-IN": {
         "hello": "नमस्ते! मैं एक AI radio host हूँ। यह call लिखकर रखी जा रही है।",
@@ -96,8 +119,67 @@ LINES = {
         "approve_again": "माफ़ कीजिए, मैं पक्का करना चाहती हूँ। क्या आपका परिवार इसे खेल सकता है? हाँ या नहीं कहिए।",
         "approve_yes": "बहुत धन्यवाद। अब आपका परिवार इसे खेल सकता है। अंत क्या हुआ, यह सिर्फ़ आप बता सकते हैं। नमस्ते!",
         "approve_no": "ठीक है। मैं इसे बंद रखूँगी, कोई इसे नहीं खेल पाएगा। नमस्ते, अपना ख़याल रखिए।",
+        "tip": "आपके host की तरफ़ से एक tip. {name} से यह पूछकर देखिए: {ask}",
+        "won": "बस, आपने सारे clue ढूँढ लिए! इससे ज़्यादा यहाँ कोई नहीं बता सकता। तो, आपको क्या लगता है, असल में क्या हुआ था?",
+        "ring_them": "यह बात याद रखिए। सच सिर्फ़ {storyteller} को पता है, तो अभी {storyteller} को call कीजिए और पूछिए कि "
+        "असल में क्या हुआ था। खेलने के लिए धन्यवाद। नमस्ते!",
+        "put_through": "यह बात याद रखिए। सच सिर्फ़ {storyteller} को पता है। यह कहानी काल्पनिक है, इसलिए {storyteller} की "
+        "आवाज़ एक AI की है। मैं अभी आपकी बात करवाती हूँ।",
+        "finish": "यही थी पूरी कहानी। अब अपने परिवार में किसी को call कीजिए, और उनकी कहानी सुनिए। नमस्ते!",
+        "time_up": "माफ़ कीजिए, समय ख़त्म हो गया। आपने {total} में से {found} clue ढूँढे। अगली बार {name} से थोड़ी और बात "
+        "कीजिए। नमस्ते!",
     },
 }
+
+
+@dataclass
+class Spoken:
+    """A fixed line, and who says it."""
+
+    text: str
+    who: str = play.HOST
+    clip: Path | None = None  # a recording to play instead of using the live voice
+
+
+async def tip(game: play.Game) -> str | None:
+    """The host points a stuck player to the right question."""
+    if not (clue := game.tip) or not clue.get("ask"):
+        return None
+    ask, language = clue["ask"], game.language if game.language in LINES else "en-IN"
+    if language != "en-IN":
+        try:
+            ask = await sarvam.translate(ask, language)
+        except Exception as error:
+            logger.warning(f"Couldn't translate a tip: {error!r}")
+            language = "en-IN"
+    return LINES[language]["tip"].format(name=clue["held_by"], ask=ask)
+
+
+def won(game: play.Game) -> Spoken:
+    return Spoken(_lines(game)["won"])
+
+
+def farewell(game: play.Game) -> list[Spoken]:
+    """What follows the player's guess. A made-up case has a stand-in to tell its ending. A real one never does."""
+    lines, storyteller = _lines(game), game.case["storyteller"]
+    if not (ending := cases.stand_in(game.case["code"], game.language)):
+        return [Spoken(lines["ring_them"].format(storyteller=storyteller))]
+    text, clip = ending
+    return [
+        Spoken(lines["put_through"].format(storyteller=storyteller)),
+        Spoken(text, storyteller, clip),
+        Spoken(lines["finish"]),
+    ]
+
+
+def time_up(game: play.Game) -> Spoken:
+    names = game.still_know_something or game.names
+    words = {"found": len(game.found), "total": len(game.case["clues"]), "name": names[0]}
+    return Spoken(_lines(game)["time_up"].format(**words))
+
+
+def _lines(game: play.Game) -> dict[str, str]:
+    return LINES.get(game.language, LINES["en-IN"])
 
 
 @dataclass
