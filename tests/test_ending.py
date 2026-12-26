@@ -215,3 +215,29 @@ def test_a_theory_that_asks_the_right_thing_earns_the_clue(monkeypatch, example)
     prism(monkeypatch, "Meenakshi Akka", theory=0.9, clue_3=0.8)
     ask(g, [], "Akka, had he sold his watch?")
     assert g.speaker == "Meenakshi Akka" and g.opened == [3]
+
+
+def test_asking_for_a_clue_reaches_the_host_and_then_goes_back(monkeypatch, example):
+    g, messages = game(), []
+    prism(monkeypatch, "Meenakshi Akka")
+    ask(g, messages, "Meenakshi Akka.")
+    prompt = ask(g, messages, "Can you give me a clue?")[0]["content"]
+    assert g.speaker == play.HOST and "talk to Meenakshi Akka" in prompt
+    ask(g, messages, "Where was he off to?")
+    assert g.speaker == "Meenakshi Akka"
+
+
+def test_saying_a_name_never_opens_a_clue(monkeypatch, example):
+    g = game()
+    prism(monkeypatch, "Selvam", clue_5=0.9)
+    ask(g, [], "Selvam.")
+    assert not g.opened
+
+
+def test_a_question_that_found_nothing_makes_the_next_one_easier(monkeypatch, example):
+    g, messages = game(), []
+    prism(monkeypatch, "Meenakshi Akka", clue_2=0.24)
+    ask(g, messages, "Akka, did you see anything strange?")
+    assert not g.opened
+    ask(g, messages, "Where was her father going?")
+    assert g.opened == [2]

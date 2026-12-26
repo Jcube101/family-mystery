@@ -58,6 +58,11 @@ Decisions with their reasons, and surprises worth not repeating.
 
 ## Surprises
 
+- **A character's own notes made her dodge her clue.** "Some things are not yours to tell" was meant as flavour, and she used it
+  to refuse the right question. Prism still gave that dodge 0.50 and 0.57 for telling the clue, so the bar is now 0.6. The
+  lowest score for a clue that was told was 0.63, over four games.
+- **The same question can score very differently.** "Where was her father going?" got 0.53 for its clue in one game and 0.24 in
+  the next, with only the character's last words changed. So a question that finds nothing lowers the bar for the next one.
 - **Players were getting stuck at five clues out of six.** Nothing told them who still knew something, and finding all six
   did nothing at all.
 - **A clue counted as found even if the player talked over it before it was said.** It now waits until it has been told.

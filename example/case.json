@@ -22,12 +22,13 @@
     {
       "name": "Meenakshi Akka",
       "role": "Flower seller at the colony gate",
-      "style": "Warm, teasing, answers a question with a question",
+      "style": "Warm, teasing, a born gossip. Calls the caller kanna, never akka",
       "memories": [
         "I see everyone who passes the colony gate.",
-        "I smiled at Kamala that evening and said nothing."
+        "I smiled at Kamala when she passed that evening.",
+        "I never go near the signal cabin, so I don't know what happens there."
       ],
-      "wrong_theory": "You won't say. Some things are not yours to tell."
+      "wrong_theory": "Her father had eaten at somebody's wedding, so he wasn't hungry."
     },
     {
       "name": "Selvam",
@@ -35,7 +36,8 @@
       "style": "Fast, excitable, easily bribed",
       "memories": [
         "I shouted at my sister Kamala not to touch the carrier.",
-        "I had a lemon sweet in my mouth when I shouted."
+        "I had a lemon sweet in my mouth when I shouted.",
+        "I was at school at lunch time, so I don't know who was in the cabin."
       ],
       "wrong_theory": "The carrier was haunted."
     }
@@ -58,7 +60,7 @@
     {
       "held_by": "Meenakshi Akka",
       "fact": "That morning Kamala's father asked me which bus goes to the big offices in town.",
-      "unlock_when": "Asked about her father that morning, whether he spoke to her, or where he was going",
+      "unlock_when": "Asked where her father was going, if she saw him or spoke to him that morning, or what he asked her",
       "ask": "Did her father speak to you that morning?",
       "origin": "invented"
     },

@@ -31,7 +31,7 @@ LEAK = 0.5
 # A character's line may come closer to the answer, since clues point that way.
 SPOKEN_ANSWER = 0.8
 # Below this, a character dodged the clue they were meant to tell.
-TOLD = 0.4
+TOLD = 0.6
 
 
 class Strict(BaseModel):

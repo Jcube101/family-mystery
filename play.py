@@ -28,7 +28,8 @@ HOST = "host"
 ADDRESSED = 0.8
 ADDRESSED_IN_SCRIPT = 0.5  # names in Tamil or Hindi script can't be matched by spelling
 OPENS = 0.4
-OPENS_AFTER_TIP = 0.25  # once the host has given the question away, nearly any version of it will do
+OPENS_EASILY = 0.23  # after a question that found nothing, or once the host has given this one away
+HELP = 0.7
 THEORY = 0.8
 
 # How many questions in a row may find nothing before a character points the way, and before the host does.
@@ -59,12 +60,15 @@ What you believe happened: {wrong_theory}
 {speaking}"""
 
 HOLDING_BACK = """There is something you haven't told them. It comes out only if this happens: {topic}.
-Now and then, tease them towards asking about it. Never say what it is.
+Now and then, tease them towards asking about it. Never say what it is, and never deny it.
 """
 # Goes beside the caller's words, where the model can't miss it.
 JUST_ASKED = "[That is the question you were waiting for. Tell them this now, in your own words: {facts}]"
 JUST_CALLED = "[They only called your name and asked nothing. Say hello in under six words, and nothing else.]"
-ANSWER = "[Answer only what they just asked. Leave out what they didn't ask about.]"
+ANSWER = (
+    "[Answer only what they just asked, in one or two short sentences. Leave out what they didn't ask about, and "
+    "don't repeat what you have said before. If you don't know, say so. Never guess.]"
+)
 ALREADY_TOLD = "[You have told them this before. Never deny it, but say it again only if they ask about it: {facts}]"
 NOT_MINE = "[You don't know this, but {name} does. Say so in your own way, and tell them to ask {name}.]"
 NUDGE = "[Then tease them: there is something you haven't told them. Steer them towards this, without saying what it is: {topic}]"
@@ -90,6 +94,7 @@ SAFE_LINES = {
 }
 
 
+ASKS_FOR_HELP = re.compile(r"\b(clues?|hints?|stuck)\b", re.IGNORECASE)
 FILLERS = {"hello", "hi", "hey", "ok", "okay", "the", "and", "now", "please", "no", "sorry"}
 
 
@@ -161,6 +166,7 @@ class Game:
         self._just_opened: list[int] = []
         self._untold: list[int] = []  # opened, but the reply hasn't been checked yet
         self._tipped: set[int] = set()
+        self._helping = False  # the host has been asked for a clue
         self._dry = 0  # questions in a row that found nothing
         self._knows_instead: str | None = None  # someone else who could answer this question
         self._turns: list[tuple[int, str]] = []  # where each turn starts, and who answers it
@@ -286,6 +292,7 @@ class Game:
                         "a question, choose `talking_to`. Names may be misspelt or in another script.",
                         {**people, HOST: "The radio host, for help with the game or to finish it"},
                     ),
+                    "help": "Does `said` ask for a clue, a hint or help with the game?",
                     "theory": "Does `said` offer an explanation of what really happened, or ask to be told the ending?",
                     **clues,
                 },
@@ -293,7 +300,7 @@ class Game:
             )
         except Exception as error:
             logger.warning(f"Couldn't judge what was said, so no clue opens: {error!r}")
-            self._knows_instead = None
+            self._knows_instead, self._helping = None, False
             self.who = self.speaker = called or self.who
             return []
 
@@ -304,12 +311,17 @@ class Game:
         elif odds["who"][name] >= sure:
             self.who = name
         asked_about = [
-            i for i in self.waiting if odds.get(f"clue_{i}", 0) >= (OPENS_AFTER_TIP if i in self._tipped else OPENS)
+            i
+            for i in self.waiting
+            if not self._only_called(said)
+            and odds.get(f"clue_{i}", 0) >= (OPENS_EASILY if self._dry or i in self._tipped else OPENS)
         ]
         just_opened = [i for i in asked_about if self.case["clues"][i]["held_by"] == self.who]
         # The host takes a theory, and then the caller is back with whoever they were asking.
         # A theory that asks the right thing still earns its clue.
-        self.speaker = HOST if odds["theory"] >= THEORY and not just_opened else self.who
+        self._helping = not just_opened and (bool(ASKS_FOR_HELP.search(said)) or odds.get("help", 0) >= HELP)
+        to_host = self._helping or (odds["theory"] >= THEORY and not just_opened)
+        self.speaker = HOST if to_host else self.who
         elsewhere = [self.case["clues"][i]["held_by"] for i in asked_about if odds[f"clue_{i}"] >= OPENS]
         self._knows_instead = elsewhere[0] if elsewhere and not just_opened else None
         self.opened += just_opened
@@ -331,7 +343,8 @@ class Game:
         hint = "they have found every clue, so it is time to ring the storyteller"
         if (i := self._next_clue()) is not None:
             clue = self.case["clues"][i]
-            self._tipped.add(i)
+            if self._helping:
+                self._tipped.add(i)
             hint = f"talk to {clue['held_by']}. What helps: {clue['unlock_when']}"
         return HOST_PROMPT.format(
             **self.case, names=", ".join(self.names), hint=hint, speaking=self.speaking
