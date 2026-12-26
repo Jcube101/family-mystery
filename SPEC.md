@@ -84,7 +84,7 @@ have worked in English and Tamil. The roadmap lists what still needs trying on a
 7. A player who asks the wrong person is told who to ask. After two questions that find nothing, a character steers
    them towards something, and clues open more easily until one is found. After three, the host gives them a question to ask, and that clue then opens more easily. Asking anyone for a clue brings the host.
 
-## The finish (built, not tried with the real voices)
+## The finish (tried out loud in English with an AI player; not by a person or by phone)
 
 1. A clue counts as found once it has been told, so talking over it means asking again.
 2. When the last clue has been told, the host says so and asks what the player thinks happened. The host never says
@@ -93,7 +93,7 @@ have worked in English and Tamil. The roadmap lists what still needs trying on a
    storyteller, and hangs up. The app never tells a real ending.
 4. A made-up case has nobody to ring, so the host says that an AI is playing the storyteller and puts the player
    through. The stand-in tells the ending, from a recording if there is one.
-5. After 20 minutes the host says how many clues were found and who to talk to next time. A finish that has begun
+5. After 20 minutes, or a minute in which nobody talks, the host says how many clues were found and who to talk to next time. A finish that has begun
    gets up to 3 more minutes.
 6. The web page shows who still knows something, and has its own closing words for a full, partial or empty game.
 

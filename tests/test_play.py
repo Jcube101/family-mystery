@@ -60,11 +60,12 @@ def test_a_clue_waits_for_the_right_question_to_the_right_person(monkeypatch):
     fact = g.case["clues"][0]["fact"]
     prism(monkeypatch, "Selvam", clue_0=0.9)
     ask(g, messages, "Selvam, who was on duty?")
-    prism(monkeypatch, "Murugan", clue_0=0.2)
+    prism(monkeypatch, "Murugan", clue_0=0.1)
     assert fact not in ask(g, messages, "Murugan, hello there.")[0]["content"]
     assert not g.opened
     prism(monkeypatch, "Murugan", clue_0=0.9)
-    assert fact in ask(g, messages, "Who took the lunch?")[-1]["content"]
+    ask(g, messages, "Who took the lunch?")
+    assert g.script == fact
     prism(monkeypatch, "Murugan")
     assert f"say it again only if they ask about it: {fact}" in ask(g, messages, "I see, and then?")[-1]["content"]
 
@@ -138,6 +139,9 @@ def test_only_approved_cases_play():
         ("Hello Joe, how are you?", "Joe"),
         ("Joe-கிட்ட பேசணும்.", "Joe"),
         ("Akka, who came by?", "Meenakshi Akka"),
+        ("Joe Who GAVE You That?", "Joe"),
+        ("Akka did you see anything?", "Meenakshi Akka"),
+        ("Joe was there, right?", None),
         ("What did you tell Joe?", None),
         ("Did you talk to Joe?", None),
         ("Joey was there?", None),
@@ -190,14 +194,46 @@ def test_a_clue_is_told_as_the_case_has_it(monkeypatch):
     async def translate(text, language):
         return f"{language}: {text}"
 
-    g, messages = game(), []
-    fact = g.case["clues"][5]["fact"]
-    prism(monkeypatch, "Selvam", clue_5=0.9)
-    ask(g, messages, "Selvam, what was in the carrier?", told=False)
     monkeypatch.setattr(sarvam, "translate", translate)
-    assert asyncio.run(g.safe("Nothing. It was empty.")) == fact
-    assert asyncio.run(g.safe("எனக்கு தெரியாது.")) == f"ta-IN: {fact}"
-    assert g.opened == [5] and len(g.found) == 1
+    prism(monkeypatch, "Selvam", clue_5=0.9)
+
+    def told(question, checked=True):
+        g = game()
+        if not checked:
+            del g.case["clues"][5]["translations"]
+        ask(g, [], question, told=False)
+        line = asyncio.run(g.safe("Nothing. It was empty."))
+        assert g.opened == [5] and len(g.found) == 1
+        return line
+
+    clue = game().case["clues"][5]
+    assert told("Selvam, what was in the carrier?") == clue["fact"]
+    assert told("செல்வம், carrier-ல என்ன இருந்துச்சு?") == clue["translations"]["ta-IN"]["fact"]
+    assert told("செல்வம், carrier-ல என்ன இருந்துச்சு?", checked=False) == f"ta-IN: {clue['fact']}"
+
+
+def test_a_clue_the_host_gave_away_opens_easily(monkeypatch):
+    g, messages = game(), []
+    prism(monkeypatch, "Selvam", clue_4=0.15)
+    ask(g, messages, "Selvam, who gave you the sweet?")
+    assert not g.opened
+    g._tipped.add(4)
+    ask(g, messages, "Who gave you the sweet?")
+    assert g.opened == [4]
+
+
+@pytest.mark.parametrize(
+    "heard, meant",
+    [
+        ("Meenakshi Akka, Selvam, Paati, Lemon sweets உனக்கு யார் குடுத்தாங்க?", "Lemon sweets உனக்கு யார் குடுத்தாங்க?"),
+        ("Murugan, Meenakshi Akka, Selvam, Paati. Who was there?", "Who was there?"),
+        ("Selvam, Paati told me about the sweet.", "Selvam, Paati told me about the sweet."),
+        ("Selvam, who gave you the sweet?", "Selvam, who gave you the sweet?"),
+        ("Meenakshi Akka, Selvam, Paati", "Meenakshi Akka, Selvam, Paati"),
+    ],
+)
+def test_names_nobody_said_are_dropped(heard, meant):
+    assert play.without_echo(heard, [*NAMES, "Paati"]) == meant
 
 
 def test_only_the_plainest_clue_opens(monkeypatch):

@@ -504,7 +504,7 @@ def test_playing_a_case(monkeypatch):
 
     services = FakeServices(
         heard=[("Murugan, did you give him the lunch?", "en-IN"), ("Where was he then?", "en-IN")],
-        replies=["No, another man was there.", "He went to the college."],
+        replies=["He went to the college."],
         decisions=judge,
     )
 
@@ -518,10 +518,10 @@ def test_playing_a_case(monkeypatch):
 
     asyncio.run(with_call(monkeypatch, services, conversation, "/play?code=1210"))
     assert json.loads(services.stt_query["keyterms"]) == [*names, "Paati"]
-    assert "Another man was on duty" in services.prompts[0][-1]["content"]
+    assert len(services.prompts) == 1  # a clue is already written, so the AI is asked only for the second reply
     assert services.voices[0] == config.TTS_VOICE and set(services.voices[1:]) == {"v1"}
     spoken = " ".join(text for _, text in services.said)
-    assert "Another man was on duty" in spoken and "was there" not in spoken and "ask Paati" in spoken and "college" not in spoken
+    assert "Another man was on duty" in spoken and "ask Paati" in spoken and "college" not in spoken
 
 
 def add_example():

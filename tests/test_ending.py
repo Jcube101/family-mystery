@@ -10,6 +10,7 @@ from test_call import FakeServices, add_example, until, with_call
 from test_call import settings  # noqa: F401  (a fixture)
 from test_play import ask, game, prism
 
+import call
 import cases
 import config
 import ending
@@ -77,8 +78,7 @@ def test_a_guess_puts_you_through_to_the_stand_in(monkeypatch, one_holder, tmp_p
     voices = dict(zip((text for _, text in fake.said), fake.voices))
     assert voices[HEART["en-IN"]] == config.STORYTELLER_VOICE
     assert next(v for text, v in voices.items() if "whole story" in text) == config.TTS_VOICE
-    assert len(fake.prompts) == 1  # the guess never reaches the AI
-    assert not any("town?" in str(p) or HEART["en-IN"][:40] in str(p) for p in fake.prompts)
+    assert not fake.prompts  # the clue was already written, and the guess never reaches the AI
 
 
 def test_a_silent_player_is_put_through_anyway(monkeypatch, one_holder):
@@ -149,6 +149,18 @@ def test_running_out_of_time_is_said_kindly(monkeypatch):
     asyncio.run(with_call(monkeypatch, fake, conversation, "/play?code=1210"))
 
 
+def test_a_silent_game_ends_with_a_goodbye(monkeypatch):
+    add_example()
+    fake = FakeServices(heard=[], replies=[])
+    monkeypatch.setattr(call, "QUIET_SECONDS", 2)
+
+    async def conversation(caller):
+        await until(lambda: said(fake, "gone quiet, so I'll close the case"), "the goodbye")
+        await until(lambda: fake.hangups, "the hang-up")
+
+    asyncio.run(with_call(monkeypatch, fake, conversation, "/play?code=1210"))
+
+
 def test_the_page_hears_the_ending_only_at_the_end(monkeypatch, one_holder):
     fake = browser_services(tts_chunks=5)
     fake.decisions, fake.heard = finds_everything, [("Murugan, tell me.", "en-IN")]
@@ -176,7 +188,7 @@ def test_every_language_can_finish(language, example):
     g = game()
     g.language = language
     assert len(hosts.farewell(g)) == 3 and hosts.won(g).text
-    assert "{" not in "".join([hosts.time_up(g).text, *(line.text for line in hosts.farewell(g))])
+    assert "{" not in "".join([hosts.time_up(g).text, hosts.time_up(g, gone_quiet=True).text, *(line.text for line in hosts.farewell(g))])
 
 
 def test_a_clue_the_player_talked_over_is_not_found(monkeypatch, example):

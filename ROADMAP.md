@@ -84,6 +84,8 @@
 
 ## Changelog
 
+- **2026-12-26:** Played seven whole calls out loud with an AI voice as the player. One English game reached the ending. Fixed what stopped
+  the others: names lost in speech, a clue that was hard to open, and a badly translated one. A silent game now ends with a goodbye.
 - **2026-12-26:** Added the call home. A player who finds every clue can be connected to the storyteller, if they agreed to it.
 - **2026-12-26:** Gave the game a finish. Finding every clue brings the host in, then the ending, told by an AI stand-in in
   the made-up case. Stuck players get pointed the right way. Not tried with the real voices yet.

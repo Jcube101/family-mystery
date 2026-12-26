@@ -70,6 +70,8 @@ LINES = {
         "put_through": "Hold on to that thought. Only {storyteller} knows the truth. This story is made up, so an AI voice "
         "is playing {storyteller}. I'm putting you through now.",
         "finish": "And that's the whole story. Now ring someone in your own family, and ask for one of theirs. Goodbye!",
+        "gone_quiet": "You've gone quiet, so I'll close the case for now. You found {found} of the {total} clues. Next time, "
+        "have another word with {name}. Goodbye!",
         "time_up": "I'm sorry, we're out of time. You found {found} of the {total} clues. Next time, have another word "
         "with {name}. Goodbye!",
         "ring_ask": "Thank you. It's open for your family now. One more thing. When someone finds every clue, may I ring you on "
@@ -109,6 +111,8 @@ LINES = {
         "put_through": "அதை மனசுல வெச்சுக்கோங்க. உண்மை {storyteller}-க்கு மட்டும்தான் தெரியும். இது கற்பனைக் கதை, "
         "அதனால {storyteller}-ஆ பேசப் போறது ஒரு AI குரல். இதோ, இப்போ இணைக்கிறேன்.",
         "finish": "இதுதான் முழுக் கதை. இப்போ உங்க குடும்பத்துல ஒருத்தரைக் கூப்பிட்டு, அவங்க கதையைக் கேளுங்க. வணக்கம்!",
+        "gone_quiet": "உங்க குரல் கேக்கல, அதனால இப்போதைக்கு இதோட முடிச்சுக்கலாம். {total} clue-ல {found} கண்டுபிடிச்சிருக்கீங்க. "
+        "அடுத்த தடவை {name} கிட்ட இன்னும் கொஞ்சம் பேசிப் பாருங்க. வணக்கம்!",
         "time_up": "மன்னிக்கணும், நேரம் முடிஞ்சிருச்சு. {total} clue-ல {found} கண்டுபிடிச்சிருக்கீங்க. அடுத்த தடவை "
         "{name} கிட்ட இன்னும் கொஞ்சம் பேசிப் பாருங்க. வணக்கம்!",
         "ring_ask": "ரொம்ப நன்றி. இனிமே உங்க குடும்பம் இதை விளையாடலாம். இன்னொரு விஷயம். யாராவது எல்லா clue-வும் "
@@ -147,6 +151,8 @@ LINES = {
         "put_through": "यह बात याद रखिए। सच सिर्फ़ {storyteller} को पता है। यह कहानी काल्पनिक है, इसलिए {storyteller} की "
         "आवाज़ एक AI की है। मैं अभी आपकी बात करवाती हूँ।",
         "finish": "यही थी पूरी कहानी। अब अपने परिवार में किसी को call कीजिए, और उनकी कहानी सुनिए। नमस्ते!",
+        "gone_quiet": "आपकी आवाज़ नहीं आ रही, तो अभी के लिए यहीं रुकते हैं। आपने {total} में से {found} clue ढूँढे। अगली बार {name} से "
+        "थोड़ी और बात कीजिए। नमस्ते!",
         "time_up": "माफ़ कीजिए, समय ख़त्म हो गया। आपने {total} में से {found} clue ढूँढे। अगली बार {name} से थोड़ी और बात "
         "कीजिए। नमस्ते!",
         "ring_ask": "बहुत धन्यवाद। अब आपका परिवार इसे खेल सकता है। एक बात और। जब कोई सारे clue ढूँढ ले, तो क्या मैं आपको इसी "
@@ -177,13 +183,8 @@ async def tip(game: play.Game, clue: dict) -> str | None:
     """The host points a stuck player to the right question."""
     if not clue.get("ask"):
         return None
-    ask, language = clue["ask"], spoken_language(game)
-    if language != "en-IN":
-        try:
-            ask = await sarvam.translate(ask, language)
-        except Exception as error:
-            logger.warning(f"Couldn't translate a tip: {error!r}")
-            language = "en-IN"
+    language = spoken_language(game)
+    ask = await play.in_language(clue, "ask", language)
     return LINES[language]["tip"].format(name=clue["held_by"], ask=ask)
 
 
@@ -212,10 +213,10 @@ def ringing(game: play.Game) -> Spoken:
     return Spoken(_lines(game)["home_ringing"].format(storyteller=game.case["storyteller"]))
 
 
-def time_up(game: play.Game) -> Spoken:
+def time_up(game: play.Game, gone_quiet: bool = False) -> Spoken:
     names = game.still_know_something or game.names
     words = {"found": len(game.found), "total": len(game.case["clues"]), "name": names[0]}
-    return Spoken(_lines(game)["time_up"].format(**words))
+    return Spoken(_lines(game)["gone_quiet" if gone_quiet else "time_up"].format(**words))
 
 
 def spoken_language(game: play.Game) -> str:

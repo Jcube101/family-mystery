@@ -20,15 +20,16 @@ from loguru import logger
 import cases
 import config
 import sarvam
-from languages import language_of, with_language_note
+from languages import language_of, language_to_follow, with_language_note
 
 HOST = "host"
 
-# How sure Prism must be. Tuned on two real games, so still rough.
+# How sure Prism must be. Tuned on a dozen games, so still rough.
 ADDRESSED = 0.8
 ADDRESSED_IN_SCRIPT = 0.5  # names in Tamil or Hindi script can't be matched by spelling
-OPENS = 0.3
-OPENS_EASILY = 0.23  # after a question that found nothing, or once the host has given this one away
+OPENS = 0.25
+OPENS_EASILY = 0.2  # after a question that found nothing
+OPENS_AFTER_TIP = 0.12  # once the host has given them the question to ask
 HELP = 0.7
 THEORY = 0.8
 
@@ -48,7 +49,7 @@ The others they can talk to: {others}.
 
 What you, {name}, remember. Say these as "I":
 {memories}
-What you believe happened: {wrong_theory}
+What you believe happened, though you never saw it and have no proof: {wrong_theory}
 {holding_back}
 - Answer the question they asked, in one or two short sentences, the way {name} would talk.
 - Don't recite your memories. Use one only when it answers the question.
@@ -63,8 +64,7 @@ What you believe happened: {wrong_theory}
 HOLDING_BACK = """There is something you haven't told them. It comes out only if this happens: {topic}.
 Now and then, tease them towards asking about it. Never say what it is, and never deny it.
 """
-# Goes beside the caller's words, where the model can't miss it.
-JUST_ASKED = "[That is the question you were waiting for. Tell them this now, in your own words: {facts}]"
+# These go beside the caller's words, where the model can't miss them.
 JUST_CALLED = "[They only called your name and asked nothing. Say hello in under six words, and nothing else.]"
 ANSWER = (
     "[Answer only what they just asked, in one or two short sentences. Leave out what they didn't ask about, and "
@@ -99,6 +99,8 @@ ASKS_FOR_HELP = re.compile(r"\b(clues?|hints?|stuck)\b", re.IGNORECASE)
 THEORISES = re.compile(r"\bi (think|bet|guess|reckon)\b|\bmy (guess|theory)\b|நினைக்கிறேன்|मुझे लगता|मेरे ख़याल", re.IGNORECASE)
 # How many sentences each may say. Left alone, characters recite everything they know, and get some of it wrong.
 MOST_SENTENCES = 2
+# "Selvam, who gave you that?" loses its comma when it is spoken.
+ASKING = r"(?:who|what|when|where|why|how|which|tell|(?:did|do|have|were|are|can|could) you)"
 FILLERS = {"hello", "hi", "hey", "ok", "okay", "the", "and", "now", "please", "no", "sorry"}
 
 
@@ -124,6 +126,15 @@ def spot_names(said: str, spellings: dict[str, str]) -> tuple[str, list[str]]:
     return text, re.findall(r"[\w\u0900-\u0d7f]+", text)
 
 
+def without_echo(said: str, names: list[str]) -> str:
+    """Drop names that nobody said.
+
+    We give Sarvam the names to listen out for, and it once wrote the list down ahead of a question.
+    """
+    listed = [r"[\s,.]+".join(re.escape(name) for name in names[i:]) for i in range(len(names) - 2)]
+    return re.sub(rf"^\W*(?:{'|'.join(listed)})\b[\s,.]*(?=\w)", "", said, flags=re.IGNORECASE) if listed else said
+
+
 def asked_for(said: str, names: list[str], spellings: dict[str, str] | None = None) -> str | None:
     """The person someone plainly calls or asks to talk to, or None if it isn't plain.
 
@@ -145,6 +156,7 @@ def asked_for(said: str, names: list[str], spellings: dict[str, str] | None = No
         plain = (
             rf"(?:hello|hi|hey) (?:the )?{either}\b.*",
             rf"(?:.* )?(?<!you )(?:talk|speak|switch|go|get back)(?: back)? (?:to|with) (?:the )?{either}\b.*",
+            rf"{either} {ASKING}\b.*",
             rf".*\b{either}\b.*(?:பேசணும்|பேசலாமா|pesanum|pesalama|बात कर|baat kar).*",
         )
         if any(re.fullmatch(pattern, text) for pattern in plain):
@@ -172,6 +184,7 @@ class Game:
         self._tipped: set[int] = set()
         self._helping = False  # the host has been asked for a clue
         self._dry = 0  # questions in a row that found nothing
+        self.script: str | None = None  # this turn's reply, if it is already written
         self._knows_instead: str | None = None  # someone else who could answer this question
         self._turns: list[tuple[int, str]] = []  # where each turn starts, and who answers it
 
@@ -212,7 +225,11 @@ class Game:
         """Decide who answers the caller's latest words, and return what to ask the model."""
         # If the caller cut in before a clue was told, it hasn't been found yet.
         self.opened = [i for i in self.opened if i not in self._untold]
-        self._untold, self.tip = [], None
+        self._untold, self.tip, self.script = [], None, None
+        messages = [
+            {**message, "content": without_echo(message["content"], self.keyterms)} if message["role"] == "user" else message
+            for message in messages
+        ]
         start = len(messages)
         while start and messages[start - 1]["role"] == "user":
             start -= 1
@@ -229,6 +246,7 @@ class Game:
         self._turns = [turn for turn in self._turns if turn[0] < start] + [(start, self.speaker)]
         prompt = self._host() if self.speaker == HOST else self._character()
         spoken = [message["content"] for message in messages if message["role"] == "user"]
+        self.script = await self._scripted(str(language_to_follow(spoken) or "en-IN"))
         heard = self._heard(messages)[-MEMORY:]
         self._count_dry(messages[-1]["content"])
         if note := self._note(messages[-1]["content"]):
@@ -237,6 +255,21 @@ class Game:
             heard[-1] = {**heard[-1], "content": f"{latest}\n\n{note}"}
         # The language comes last, or the reply can be in the wrong one.
         return [{"role": "system", "content": prompt}, *with_language_note(heard, spoken)]
+
+    async def _scripted(self, language: str) -> str | None:
+        """The reply, if it needs no model: a clue that has just opened, or the host's tip for someone who asked.
+
+        A clue is always told as the case has it. Asked to put one in their own words, characters
+        dodged it, or added things that weren't true. The case was checked for leaks when it was made.
+        """
+        if self._just_opened:
+            return " ".join([await in_language(self.case["clues"][i], "fact", language) for i in self._just_opened])
+        if self.speaker == HOST and self._helping and (i := self._next_clue()) is not None:
+            import hosts  # it needs this module too
+
+            self.language = language
+            return await hosts.tip(self, self.case["clues"][i])
+        return None
 
     def _only_called(self, latest: str) -> bool:
         parts = {word: word for name in self.names for word in name.lower().split()}
@@ -257,11 +290,8 @@ class Game:
             self.tip = self.case["clues"][i]
 
     def _note(self, latest: str) -> str:
-        if self.speaker == HOST:
+        if self.speaker == HOST or self.script:
             return ""
-        if self._just_opened:
-            facts = " ".join(self.case["clues"][i]["fact"] for i in self._just_opened)
-            return JUST_ASKED.format(facts=facts)
         if self._only_called(latest):
             return JUST_CALLED
         clues = [self.case["clues"][i] for i in self.opened]
@@ -278,9 +308,16 @@ class Game:
             notes.append(NOTHING_LEFT.format(name=self.still_know_something[0]))
         return " ".join(notes)
 
+    def _bar(self, i: int) -> float:
+        """How sure Prism must be that they asked for this clue."""
+        if i in self._tipped:
+            return OPENS_AFTER_TIP
+        return OPENS_EASILY if self._dry else OPENS
+
     async def _judge(self, said: str, before: str, called: str | None) -> list[int]:
         clues = {
-            f"clue_{i}": f"Would `said` count as this, even loosely? {clue['unlock_when']}. \"My dad\" means the father in the story."
+            f"clue_{i}": f"Would `said` count as this, even loosely? {clue['unlock_when']}. "
+            f"For example: \"{clue.get('ask', '')}\" \"My dad\" means the father in the story."
             for i, clue in enumerate(self.case["clues"])
             # Asking about found clues too made Prism miss the new ones.
             if i not in self.opened
@@ -317,8 +354,7 @@ class Game:
         asked_about = [
             i
             for i in self.waiting
-            if not self._only_called(said)
-            and odds.get(f"clue_{i}", 0) >= (OPENS_EASILY if self._dry or i in self._tipped else OPENS)
+            if not self._only_called(said) and odds.get(f"clue_{i}", 0) >= self._bar(i)
         ]
         # One clue at a time: the one they asked about most plainly.
         mine = [i for i in asked_about if self.case["clues"][i]["held_by"] == self.who]
@@ -383,28 +419,27 @@ class Game:
         return spoken
 
     async def _checked(self, line: str) -> str:
-        if self._just_opened:
-            # A clue is always told as the case has it. Asked to put one in their own words, characters
-            # dodged it, or added things that weren't true. The case was checked for leaks when it was made.
-            fact = " ".join(self.case["clues"][i]["fact"] for i in self._just_opened)
-            spoken = language_of(line)
-            try:
-                return fact if spoken == "en-IN" else await sarvam.translate(fact, spoken)
-            except Exception as error:
-                logger.warning(f"Couldn't translate a clue, so saying it in English: {error!r}")
-                return fact
-        if self._helping and (i := self._next_clue()) is not None:
-            import hosts  # it needs this module too
-
-            self.language = str(language_of(line))
-            if tip := await hosts.tip(self, self.case["clues"][i]):
-                return tip
+        if self.script:
+            return self.script
         line = shorten(line)
         if not await cases.spoils(self.case["code"], line):
             return line
         logger.warning(f"Held back a line from {self.speaker}")
         safe = SAFE_LINES.get(str(language_of(line)), SAFE_LINES["en-IN"])
         return safe.format(storyteller=self.case["storyteller"])
+
+
+async def in_language(clue: dict, part: str, language: str) -> str:
+    """A clue's `fact` or `ask`. The example case has its own Tamil and Hindi, because machine translation changed one clue."""
+    if language == "en-IN":
+        return clue[part]
+    if written := clue.get("translations", {}).get(language):
+        return written[part]
+    try:
+        return await sarvam.translate(clue[part], language)
+    except Exception as error:
+        logger.warning(f"Couldn't translate part of a clue, so saying it in English: {error!r}")
+        return clue[part]
 
 
 def shorten(line: str) -> str:
@@ -501,13 +536,16 @@ async def rehearse(code: str, language: str, questions: Path | None) -> None:
         if script:
             print(f"\nYou: {said}")
         messages.append({"role": "user", "content": said})
-        reply = await client.chat.completions.create(
-            model=config.LLM_MODEL,
-            max_tokens=200,
-            frequency_penalty=config.VARIETY,
-            messages=await game.next_line(messages),
-        )
-        line = await game.safe(reply.choices[0].message.content or "")
+        prompt = await game.next_line(messages)
+        if not (line := game.script):
+            reply = await client.chat.completions.create(
+                model=config.LLM_MODEL,
+                max_tokens=200,
+                frequency_penalty=config.VARIETY,
+                messages=prompt,
+            )
+            line = reply.choices[0].message.content or ""
+        line = await game.safe(line)
         messages.append({"role": "assistant", "content": line})
         print(f"{game.speaker}: {line}")
         if game.tip and (tip := await hosts.tip(game, game.tip)):

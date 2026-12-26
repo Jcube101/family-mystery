@@ -147,14 +147,14 @@ class Ending(FrameProcessor):
         if not self._talking:
             await self._say(self._lines.popleft())
 
-    async def time_up(self) -> None:
-        """Say goodbye properly. A player who has every clue is left to finish."""
+    async def time_up(self, gone_quiet: bool = False) -> None:
+        """Say goodbye properly, when the call has run too long or the player has stopped talking. A player who has every clue is left to finish."""
         game = self._host.game
         if not game:
             await self.push_frame(EndWorkerFrame())
         elif self._state == "playing" and not game.won:
-            logger.info("Out of time")
-            await self._close([hosts.time_up(game)])
+            logger.info("Nobody is talking" if gone_quiet else "Out of time")
+            await self._close([hosts.time_up(game, gone_quiet)])
 
     async def _start_clock(self):
         await self._stop_clock()

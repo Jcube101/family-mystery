@@ -26,7 +26,8 @@
       "memories": [
         "I see everyone who passes the colony gate.",
         "I smiled at Kamala when she passed that evening.",
-        "I never go near the signal cabin, so I don't know what happens there."
+        "I never go near the signal cabin, so I don't know what happens there.",
+        "I know nothing about a sweet, or what was inside the carrier."
       ],
       "wrong_theory": "Her father had eaten at somebody's wedding, so he wasn't hungry."
     },
@@ -37,7 +38,7 @@
       "memories": [
         "I shouted at my sister Kamala not to touch the carrier.",
         "I had a lemon sweet in my mouth when I shouted.",
-        "I was at school at lunch time, so I don't know who was in the cabin."
+        "I was at school at lunch time, so I don't know who was in the cabin, or where my father was."
       ],
       "wrong_theory": "The carrier was haunted."
     }
@@ -48,42 +49,102 @@
       "fact": "Kamala's father was not in the signal cabin at lunch. Another man was on duty, so I left the tiffin with him.",
       "unlock_when": "Asked who he gave the lunch to, who was in the cabin, or whether her father was there",
       "ask": "Who did you give the lunch to?",
-      "origin": "invented"
+      "origin": "invented",
+      "translations": {
+        "ta-IN": {
+          "fact": "மதியம் சாப்பாட்டு நேரத்துல கமலாவோட அப்பா signal cabin-ல இல்ல. வேற ஒருத்தர் duty-ல இருந்தாரு, அதனால tiffin-ஐ அவர்கிட்ட குடுத்துட்டு வந்தேன்.",
+          "ask": "சாப்பாட்டை யார்கிட்ட குடுத்தீங்க?"
+        },
+        "hi-IN": {
+          "fact": "दोपहर के खाने के वक़्त कमला के पिताजी signal cabin में नहीं थे। Duty पर कोई और आदमी था, तो मैंने tiffin उसी को दे दिया।",
+          "ask": "आपने खाना किसको दिया था?"
+        }
+      }
     },
     {
       "held_by": "Murugan",
       "fact": "Her father got off the town bus that evening. He kept the carrier for a few minutes before I took it home.",
-      "unlock_when": "Asked where her father was, when he came back, or whether her father touched the carrier",
+      "unlock_when": "Asked when or how her father came back, where he was that evening, or whether he touched the carrier",
       "ask": "When did her father come back that evening?",
-      "origin": "invented"
+      "origin": "invented",
+      "translations": {
+        "ta-IN": {
+          "fact": "அன்னைக்கு சாயங்காலம் அவங்க அப்பா town bus-ல இருந்து இறங்கினாரு. நான் carrier-ஐ வீட்டுக்கு எடுத்துட்டுப் போறதுக்கு முன்னாடி, அவர் அதை வாங்கி கொஞ்ச நேரம் வச்சிருந்தாரு.",
+          "ask": "அன்னைக்கு சாயங்காலம் அவங்க அப்பா எப்போ திரும்பி வந்தாரு?"
+        },
+        "hi-IN": {
+          "fact": "उस शाम उसके पिताजी town bus से उतरे। मेरे घर ले जाने से पहले उन्होंने carrier कुछ मिनट अपने पास रखा था।",
+          "ask": "उस शाम उसके पिताजी कब वापस आए?"
+        }
+      }
     },
     {
       "held_by": "Meenakshi Akka",
       "fact": "That morning Kamala's father asked me which bus goes to the big offices in town.",
       "unlock_when": "Asked where her father was going, if she saw him or spoke to him that morning, or what he asked her",
       "ask": "Did her father speak to you that morning?",
-      "origin": "invented"
+      "origin": "invented",
+      "translations": {
+        "ta-IN": {
+          "fact": "அன்னைக்கு காலையில கமலாவோட அப்பா, town-ல இருக்கற பெரிய office-க்கெல்லாம் எந்த bus போகும்னு என்கிட்ட கேட்டாரு.",
+          "ask": "அன்னைக்கு காலையில அவங்க அப்பா உங்ககிட்ட பேசினாரா?"
+        },
+        "hi-IN": {
+          "fact": "उस सुबह कमला के पिताजी ने मुझसे पूछा था कि town के बड़े offices की तरफ़ कौन सी bus जाती है।",
+          "ask": "क्या उस सुबह उसके पिताजी ने आपसे बात की थी?"
+        }
+      }
     },
     {
       "held_by": "Meenakshi Akka",
       "fact": "Her father's wrist was bare. He said his watch was being repaired, but the repair shop is shut on Fridays.",
       "unlock_when": "Asked about his watch, how he looked, or what was different about him",
       "ask": "Was there anything different about her father that day?",
-      "origin": "told"
+      "origin": "told",
+      "translations": {
+        "ta-IN": {
+          "fact": "அவங்க அப்பா கையில watch இல்ல. Repair-க்கு குடுத்திருக்கறதா சொன்னாரு. ஆனா வெள்ளிக்கிழமை அந்த repair கடை மூடியிருக்குமே!",
+          "ask": "அன்னைக்கு அவங்க அப்பாகிட்ட ஏதாவது வித்தியாசமா இருந்துச்சா?"
+        },
+        "hi-IN": {
+          "fact": "उसके पिताजी की कलाई पर घड़ी नहीं थी। उन्होंने कहा घड़ी repair के लिए दी है, लेकिन repair की दुकान तो शुक्रवार को बंद रहती है!",
+          "ask": "क्या उस दिन उसके पिताजी में कुछ अलग लग रहा था?"
+        }
+      }
     },
     {
       "held_by": "Selvam",
       "fact": "My father gave me lemon sweets to keep quiet.",
-      "unlock_when": "Asked where the sweet came from, or who told him to keep quiet",
+      "unlock_when": "Asked where he got the sweet, who gave it to him, or who told him to keep quiet",
       "ask": "Who gave you the lemon sweets?",
-      "origin": "invented"
+      "origin": "invented",
+      "translations": {
+        "ta-IN": {
+          "fact": "யார்கிட்டயும் சொல்லாம இருக்கறதுக்காக, எங்க அப்பா எனக்கு lemon மிட்டாய் குடுத்தாரு.",
+          "ask": "உனக்கு lemon மிட்டாய் யார் குடுத்தாங்க?"
+        },
+        "hi-IN": {
+          "fact": "चुप रहने के लिए मेरे पिताजी ने मुझे नींबू वाली टॉफ़ी दी थी।",
+          "ask": "तुम्हें नींबू वाली टॉफ़ी किसने दी?"
+        }
+      }
     },
     {
       "held_by": "Selvam",
       "fact": "I saw something flat under the lowest box. That's why I shouted!",
       "unlock_when": "Asked what was in the carrier, or why he shouted",
       "ask": "What was inside the carrier?",
-      "origin": "invented"
+      "origin": "invented",
+      "translations": {
+        "ta-IN": {
+          "fact": "Carrier-ஓட கடைசி டப்பாவுக்கு கீழ, தட்டையா ஏதோ ஒண்ணு இருந்துச்சு, நான் பார்த்தேன். அதனாலதான் கத்தினேன்!",
+          "ask": "Carrier உள்ள என்ன இருந்துச்சு?"
+        },
+        "hi-IN": {
+          "fact": "सबसे नीचे वाले डिब्बे के नीचे मैंने कुछ चपटा सा देखा था। इसीलिए तो मैं चिल्लाया!",
+          "ask": "Carrier के अंदर क्या था?"
+        }
+      }
     }
   ],
   "invented": [

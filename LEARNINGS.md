@@ -61,6 +61,16 @@ Decisions with their reasons, and surprises worth not repeating.
 
 ## Surprises
 
+- **Speech loses the comma after a name.** "Selvam, who gave you the sweet?" came back as "Selvam Who GAVE You The Sweet?", so the
+  wrong person answered. A name followed straight away by a question now counts as calling them.
+- **Names we ask Sarvam to listen for can turn up unsaid.** One Tamil question came back with the whole list in front of it,
+  and that switched characters. A run of three or more names in our own order is now dropped.
+- **Spoken questions score lower than typed ones.** "Where did you get the sweet?" got 0.27 out loud, under the bar of 0.3. The bar
+  is now 0.25, and 0.12 once the host has handed over the question.
+- **Machine translation spoiled a clue.** In Tamil, the father himself seemed to say the repair shop was shut. The example case now has
+  its own Tamil and Hindi clues. They are AI-written, and no fluent speaker has checked them.
+- **A clue doesn't need the language model.** It was asked for a reply that was then thrown away. Clues and tips now skip it.
+
 - **A character's own notes made her dodge her clue.** "Some things are not yours to tell" was meant as flavour, and she used it
   to refuse the right question.
 - **Prism rarely takes a plain theory for one.** "I think he went to a college to enrol her" scored 0.38 and 0.51, below some

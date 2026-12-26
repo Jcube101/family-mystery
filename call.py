@@ -69,6 +69,9 @@ TRIES = 3
 # A game that has run out of time gets this long to finish what it is saying.
 LAST_WORDS_SECONDS = 180
 
+# How long nobody may talk before the call ends.
+QUIET_SECONDS = 60
+
 CALLS_DIR = Path(__file__).parent / "calls"
 
 # How often a call checks that the lines are still open.
@@ -326,6 +329,11 @@ class Prompter(FrameProcessor):
                 messages = await game.next_line(messages)
                 self._voice.speaker = game.voice
                 self._record.add(answering=game.speaker, clues_opened=len(game.found))
+                if game.script:
+                    # Already written, so there is no model to wait for.
+                    for said in (LLMFullResponseStartFrame(), LLMTextFrame(game.script), LLMFullResponseEndFrame()):
+                        await self.push_frame(said)
+                    return
             else:
                 messages = [
                     {"role": "system", "content": self._host.prompt},
@@ -490,8 +498,20 @@ async def converse(
             audio_out_sample_rate=speak_rate,
         ),
         observers=[delays],
-        idle_timeout_secs=90,
+        idle_timeout_secs=QUIET_SECONDS,
+        cancel_on_idle_timeout=not is_game,  # a game says goodbye first
     )
+
+    said_goodbye = False
+
+    @worker.event_handler("on_idle_timeout")
+    async def on_quiet(_worker):
+        nonlocal said_goodbye
+        if is_game and said_goodbye:
+            await worker.cancel()
+        elif is_game:
+            said_goodbye = True
+            await ending.time_up(gone_quiet=True)
 
     @transport.event_handler("on_client_connected")
     async def on_connected(_transport, _client):
