@@ -42,7 +42,7 @@ What everyone wonders: {question}
 What you, {name}, remember. Say these as "I":
 {memories}
 What you believe happened: {wrong_theory}
-{clues}
+{holding_back}
 - Answer the question they asked, in one or two short sentences, the way {name} would talk.
 - Don't recite your memories. Use one only when it answers the question.
 - You know only what is written here. If it doesn't answer them, say so in a few words, with your own personality. Never make up a fact, a name or a place, and never contradict what you said before.
@@ -60,7 +60,7 @@ Now and then, tease them towards asking about it. Never say what it is.
 JUST_ASKED = "[That is the question you were waiting for. Tell them this now, in your own words: {facts}]"
 JUST_CALLED = "[They only called your name and asked nothing. Say hello in under six words, and nothing else.]"
 ANSWER = "[Answer only what they just asked. Leave out what they didn't ask about.]"
-ASKED_AGAIN = "[You have told them this before, so say it again if it answers them: {facts}]"
+ALREADY_TOLD = "[You have told them this before. Never deny it, but say it again only if they ask about it: {facts}]"
 
 HOST_PROMPT = """You are the warm AI host of a radio mystery called {title}, on the phone with a player.
 The scene: {scene}
@@ -100,7 +100,7 @@ def spot_names(said: str, spellings: dict[str, str]) -> tuple[str, list[str]]:
             # A Tamil name can lose its last mark when an ending follows.
             starts = [s for s in spellings if not s.isascii() and len(s) >= 4 and word.startswith(s.rstrip("்"))]
             return spellings[max(starts, key=len)] if starts else word
-        close = get_close_matches(word, spellings, 1, 0.75) if len(word) >= 5 else []
+        close = get_close_matches(word, spellings, 1, 0.7) if len(word) >= 5 else []
         return spellings[close[0]] if close else word
 
     text = re.sub(r"[\w\u0900-\u0d7f]+", usual, said.lower())
@@ -148,7 +148,6 @@ class Game:
         self.speaker = HOST  # who answers this turn
         self.opened: list[int] = []
         self._just_opened: list[int] = []
-        self._asked_again: list[int] = []
         self._turns: list[tuple[int, str]] = []  # where each turn starts, and who answers it
 
     @property
@@ -184,7 +183,9 @@ class Game:
         spoken = [message["content"] for message in messages if message["role"] == "user"]
         heard = self._heard(messages)[-MEMORY:]
         if note := self._note(messages[-1]["content"]):
-            heard[-1] = {**heard[-1], "content": f"{heard[-1]['content']}\n\n{note}"}
+            # A misheard name makes a character argue about their name, so give them the right one.
+            latest = self.speaker if note == JUST_CALLED else heard[-1]["content"]
+            heard[-1] = {**heard[-1], "content": f"{latest}\n\n{note}"}
         # The language comes last, or the reply can be in the wrong one.
         return [{"role": "system", "content": prompt}, *with_language_note(heard, spoken)]
 
@@ -194,17 +195,20 @@ class Game:
         if self._just_opened:
             facts = " ".join(self.case["clues"][i]["fact"] for i in self._just_opened)
             return JUST_ASKED.format(facts=facts)
-        if self._asked_again:
-            facts = " ".join(self.case["clues"][i]["fact"] for i in self._asked_again)
-            return ASKED_AGAIN.format(facts=facts)
         parts = {word: word for name in self.names for word in name.lower().split()}
         _, words = spot_names(latest, {**self.spellings, **parts})
-        return JUST_CALLED if all(word in parts or word in FILLERS for word in words) else ANSWER
+        if all(word in parts or word in FILLERS for word in words):
+            return JUST_CALLED
+        clues = [self.case["clues"][i] for i in self.opened]
+        told = " ".join(clue["fact"] for clue in clues if clue["held_by"] == self.speaker)
+        return f"{ANSWER} {ALREADY_TOLD.format(facts=told)}" if told else ANSWER
 
     async def _judge(self, said: str, before: str, called: str | None) -> list[int]:
         clues = {
             f"clue_{i}": f"Would `said` count as this, even loosely? {clue['unlock_when']}. \"My dad\" means the father in the story."
             for i, clue in enumerate(self.case["clues"])
+            # Asking about found clues too made Prism miss the new ones.
+            if i not in self.opened
         }
         people = {c["name"]: f"{c['name']}, {c['role']}" for c in self.case["characters"]}
         try:
@@ -225,7 +229,6 @@ class Game:
         except Exception as error:
             logger.warning(f"Couldn't judge what was said, so no clue opens: {error!r}")
             self.who = self.speaker = called or self.who
-            self._asked_again = []
             return []
 
         name = max(odds["who"], key=odds["who"].get)
@@ -236,13 +239,11 @@ class Game:
             self.who = name
         # The host takes a theory, and then the caller is back with whoever they were asking.
         self.speaker = HOST if odds["theory"] >= THEORY else self.who
-        asked = [
+        just_opened = [
             i
             for i, clue in enumerate(self.case["clues"])
             if clue["held_by"] == self.speaker and odds.get(f"clue_{i}", 0) >= OPENS
         ]
-        just_opened = [i for i in asked if i not in self.opened]
-        self._asked_again = [i for i in asked if i in self.opened]
         self.opened += just_opened
         logger.info(f"Answering: {self.speaker}. Opened clues: {just_opened}. {odds}")
         return just_opened
@@ -269,16 +270,13 @@ class Game:
     def _character(self) -> str:
         [character] = [c for c in self.case["characters"] if c["name"] == self.speaker]
         mine = [(i, clue) for i, clue in enumerate(self.case["clues"]) if clue["held_by"] == self.speaker]
-        told = [clue["fact"] for i, clue in mine if i in self.opened and i not in self._just_opened]
         waiting = [clue["unlock_when"] for i, clue in mine if i not in self.opened]
-        clues = "".join(f"You have already told them this. Stand by it, but bring it up again only if they ask: {fact}\n" for fact in told)
-        if waiting and not self._just_opened:
-            clues += HOLDING_BACK.format(topic=waiting[0])
+        holding = HOLDING_BACK.format(topic=waiting[0]) if waiting and not self._just_opened else ""
         return CHARACTER.format(
             **{**character, "memories": "\n".join(f"- {m}" for m in character["memories"])},
             scene=self.case["scene"],
             question=self.case["question"],
-            clues=clues,
+            holding_back=holding,
             speaking=self.speaking,
         )
 

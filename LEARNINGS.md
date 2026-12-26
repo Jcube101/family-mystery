@@ -47,6 +47,8 @@ Decisions with their reasons, and surprises worth not repeating.
 
 ## Surprises
 
+- **Asking Prism about clues already found hid the new ones.** With them included, a direct question scored about 0.2
+  for its clue instead of 0.5 to 0.75. It is now asked only about clues still waiting.
 - **Naming the storyteller to the characters made them invent things about her.** One credited her with something
   their own father did, right after being told the correct fact. They no longer hear her name.
 - **An instruction beside the player's words works better than one in the system prompt.** Told there to share a

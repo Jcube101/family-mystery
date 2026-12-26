@@ -64,7 +64,7 @@ def test_a_clue_waits_for_the_right_question_to_the_right_person(monkeypatch):
     prism(monkeypatch, "Murugan", clue_0=0.9)
     assert fact in ask(g, messages, "Who took the lunch?")[-1]["content"]
     prism(monkeypatch, "Murugan")
-    assert f"bring it up again only if they ask: {fact}" in ask(g, messages, "I see, and then?")[0]["content"]
+    assert f"say it again only if they ask about it: {fact}" in ask(g, messages, "I see, and then?")[-1]["content"]
 
 
 def test_characters_hear_only_their_own_conversation(monkeypatch):
@@ -198,11 +198,6 @@ def test_a_dodged_clue_is_told_anyway(monkeypatch):
     assert asyncio.run(g.safe("எனக்கு தெரியாது.")) == f"ta-IN: {fact}"
     assert g.opened == [5]
 
-    prism(monkeypatch, "Selvam", clue_5=0.9)
-    assert f"told them this before, so say it again if it answers them: {fact}" in (
-        ask(g, messages, "What was in the carrier again?")[-1]["content"]
-    )
-
 
 def test_a_clue_that_was_held_back_can_be_asked_for_again(monkeypatch):
     g = game()
@@ -233,3 +228,9 @@ def test_a_game_starts_without_the_other_spellings(monkeypatch):
     monkeypatch.setattr(sarvam, "transliterate", broken)
     cases.write_json(cases.CASES_DIR / "1210" / "stage.json", {"voices": {}, "scenes": {"en-IN": "Hi"}})
     assert "spellings" not in asyncio.run(play.prepare("1210", "en-IN"))
+
+
+def test_a_misheard_name_reaches_the_character_spelt_right(monkeypatch):
+    g = game()
+    prism(monkeypatch, "Murugan")
+    assert ask(g, [], "Moragan.")[-1]["content"].startswith("Murugan\n")
