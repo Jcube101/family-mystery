@@ -111,7 +111,9 @@ have worked in English and Tamil. The roadmap lists what still needs trying on a
 
 - The page at `/` explains the idea and plays one case, the fictional 1210. No other case can be reached from it.
 - The page says it is an AI that keeps a written record before the visitor starts, and the host says so again.
-- A visitor picks the opening's language. After that the game is the same as on the phone.
+- A visitor picks a language from those `/lines` lists. The names on the tiffin, the captions and the clues follow it,
+  from `web/names.json`. After that the game is the same as on the phone.
+- A long caption scrolls by itself, until the reader scrolls it. It stays still for people who ask for less motion.
 - The page shows who is speaking, their words, the visitor's words and the clues found. A line reaches the page
   only after the check against the ending.
 - Only our own page can ask for a call, and each pass works once. At most 5 browser calls run at a time.

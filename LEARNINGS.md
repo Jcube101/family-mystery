@@ -57,6 +57,7 @@ Decisions with their reasons, and surprises worth not repeating.
 - **While closed, an incoming call is rejected, not answered with a message.** Twilio charges for a message.
 - **The page's look comes from the case:** station boards in India are yellow, with each name in three scripts, and
   steel tiffin boxes carry their owner's name pricked in dots. Each suspect is a box. The storyteller's won't open.
+  The names began in Tamil only. A player pointed out that few people could read them, so they now follow the player's language.
 - **Anek for type,** because one family covers Latin, Tamil and Devanagari, and its licence allows it in a public repo.
 
 ## Surprises

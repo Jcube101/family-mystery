@@ -3,7 +3,6 @@ import * as T from "/web/vendor/three-0.188.min.js";
 
 const RADIUS = 1, HEIGHT = 0.86, STEP = 0.845;
 const BOTTOM = 3;
-const NAMES = ["முருகன்", "மீனாட்சி அக்கா", "செல்வம்", "பாட்டி"];
 export const COLOURS = ["#ffc60b", "#ffc60b", "#b3261b", "#0c5a43", "#1d429c", "#110f14"];
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -38,14 +37,14 @@ function lathe(points, material) {
   return new T.Mesh(new T.LatheGeometry(points.map(([x, y]) => new T.Vector2(x, y)), 96), material);
 }
 
-// Steel vessels in Tamil homes carry the owner's name, pricked into the metal dot by dot.
+// Steel vessels in many Indian homes carry the owner's name, pricked into the metal dot by dot.
 function engraving(name) {
   const draft = document.createElement("canvas");
   draft.width = 512; draft.height = 128;
   const pen = draft.getContext("2d", { willReadFrequently: true });
   pen.textAlign = "center"; pen.textBaseline = "middle";
   let size = 84;
-  do pen.font = `800 ${size}px "Anek Title"`; while (pen.measureText(name).width > 480 && (size -= 4) > 30);
+  do pen.font = `800 ${size}px "Anek Title", Anek`; while (pen.measureText(name).width > 420 && (size -= 4) > 30);
   pen.fillText(name, 256, 68);
   const ink = pen.getImageData(0, 0, 512, 128).data;
   const plate = document.createElement("canvas");
@@ -54,7 +53,7 @@ function engraving(name) {
   punch.fillStyle = "#fff"; // tinted to suit each scene
   for (let y = 0; y < 128; y += 4) for (let x = 0; x < 512; x += 4) {
     if (ink[(y * 512 + x) * 4 + 3] < 120) continue;
-    punch.beginPath(); punch.arc(x * 2, y * 2, 3, 0, 7); punch.fill();
+    punch.beginPath(); punch.arc(x * 2, y * 2, 3.7, 0, 7); punch.fill();
   }
   const texture = new T.CanvasTexture(plate);
   texture.colorSpace = T.SRGBColorSpace;
@@ -109,7 +108,7 @@ function build(steel) {
     [RADIUS, 0.66], [0.985, 0.68], [RADIUS, 0.7], [RADIUS, 0.77], [1.035, 0.79], [1.05, 0.825], [1.035, HEIGHT], [1, HEIGHT],
     [0.965, 0.84], [0.95, 0.8], [0.95, 0.12], [0.9, 0.06], [0, 0.06],
   ];
-  const boxes = NAMES.map((name, i) => {
+  const boxes = [0, 1, 2, BOTTOM].map((i) => {
     const box = new T.Group();
     box.add(lathe(wall, steel));
     for (const side of [-1, 1]) {
@@ -122,7 +121,7 @@ function build(steel) {
       new T.MeshBasicMaterial({ transparent: true, depthWrite: false }),
     );
     label.position.y = 0.435;
-    names.push([label.material, name]);
+    names.push(label.material);
     box.add(label);
     if (i !== BOTTOM) for (const part of FOOD[i]()) box.add(part);
     all.add(box);
@@ -174,7 +173,7 @@ function rooms(renderer) {
   };
 }
 
-export async function show(canvas) {
+export async function show(canvas, names) {
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -187,8 +186,20 @@ export async function show(canvas) {
   scene.add(sun);
   const roomFor = rooms(renderer);
 
-  try { await document.fonts.load('800 80px "Anek Title"', NAMES.join("")); } catch { /* the names are a detail */ }
-  for (const [material, name] of tiffin.names) { material.map = engraving(name); material.needsUpdate = true; }
+  let wanted = "";
+  async function engrave(names) {
+    const mine = wanted = names.join();
+    try {
+      await Promise.all(['"Anek Title"', "Anek"].map((font) => document.fonts.load(`800 80px ${font}`, mine)));
+    } catch { /* another font will do */ }
+    if (mine !== wanted) return; // another language was picked meanwhile
+    tiffin.names.forEach((material, i) => {
+      material.map?.dispose();
+      material.map = engraving(names[i]);
+      material.needsUpdate = true;
+    });
+  }
+  await engrave(names);
 
   let goal = 0, at = 0, calling = false, called = 0, speaker = null, loudness = () => 0;
   let width = 0, height = 0, frameId = 0, last = 0, shown = "";
@@ -215,7 +226,7 @@ export async function show(canvas) {
     const colour = COLOURS[calling ? 5 : Math.round(Math.min(at, 5))];
     if (colour !== shown) {
       scene.environment = roomFor(colour);
-      for (const [material] of tiffin.names) material.color.set(colour === COLOURS[0] ? "#17130c" : "#f4ead2");
+      for (const material of tiffin.names) material.color.set(colour === COLOURS[0] ? "#17130c" : colour === COLOURS[5] ? COLOURS[0] : "#f4ead2");
       shown = colour;
     }
 
@@ -264,5 +275,6 @@ export async function show(canvas) {
     cover(yes) { hidden = yes; if (!yes) wake(); },
     call(on, meter) { calling = on; speaker = null; loudness = meter ?? (() => 0); wake(); },
     speaking(index) { speaker = index; },
+    async engrave(names) { await engrave(names); wake(); },
   };
 }

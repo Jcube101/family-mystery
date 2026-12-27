@@ -4,7 +4,33 @@ const $$ = (selector) => [...document.querySelectorAll(selector)];
 const $ = (id) => document.getElementById(id);
 const body = document.body, panel = $("call"), page = $("page");
 // Each has a box of the tiffin carrier. Paati's is the last, and opens only at the very end.
-const BOXES = ["Murugan", "Meenakshi Akka", "Selvam", "Paati"], STORYTELLER = "Paati", CLUES = 6;
+const BOXES = ["Murugan", "Meenakshi", "Selvam", "Paati"], STORYTELLER = "Paati", CLUES = 6;
+
+// What each is called in every language. The game speaks from the same list.
+const NAMES = await (await fetch(new URL("names.json", import.meta.url))).json();
+let language = "en-IN";
+const called = (who) => NAMES[language][who] ?? who;
+const inEnglish = (who) => NAMES["en-IN"][who] ?? who;
+
+function offerLanguages(codes) {
+  const picker = document.querySelector("#call fieldset");
+  const offered = codes.filter((code) => NAMES[code]);
+  if (offered.join() === $$("[name=language]").map((input) => input.value).join()) return;
+  picker.querySelectorAll("label").forEach((label) => label.remove());
+  if (!offered.includes(language)) language = "en-IN";
+  for (const code of offered) {
+    const label = document.createElement("label"), input = document.createElement("input"), name = document.createElement("span");
+    Object.assign(input, { type: "radio", name: "language", value: code, checked: code === language });
+    name.lang = code;
+    name.textContent = NAMES[code].language;
+    label.append(input, name);
+    picker.append(label);
+  }
+}
+document.querySelector("#call fieldset").addEventListener("change", ({ target }) => {
+  language = target.value;
+  tiffin?.engrave(BOXES.map(called));
+});
 
 // Is anyone there?
 let lines = { open: false, browser: false, number: "" };
@@ -14,6 +40,7 @@ async function checkLines() {
   } catch {
     lines = { open: false, browser: false, number: "" };
   }
+  if (panel.hidden) offerLanguages(lines.languages ?? ["en-IN", "ta-IN", "hi-IN"]);
   body.dataset.lines = lines.open ? "open" : "closed";
   const [status] = $$("[data-status]");
   status.textContent = lines.open ? "Lines open" : "Lines closed right now. We open them for demos.";
@@ -32,6 +59,19 @@ document.addEventListener("visibilitychange", () => document.hidden || checkLine
 // The tiffin carrier follows the scroll. The page reads fine without it.
 let tiffin = null;
 const scenes = $$(".scene"), solid = document.querySelector(".solid");
+// The train pulls through as the page scrolls. Where that wouldn't suit, it's a row to swipe instead.
+const train = document.querySelector(".family"), track = train.querySelector(".track");
+const roomy = matchMedia("(min-height: 560px) and (prefers-reduced-motion: no-preference)");
+let distance = 0;
+function couple() {
+  train.style.setProperty("--pull", "0px"); // measured standing still
+  train.classList.toggle("rides", roomy.matches);
+  if (roomy.matches) { track.scrollLeft = 0; track.removeAttribute("tabindex"); }
+  else track.tabIndex = 0;
+  distance = track.scrollWidth - track.clientWidth;
+  follow();
+}
+
 function follow() {
   const middle = innerHeight / 2;
   let place = 0;
@@ -45,11 +85,16 @@ function follow() {
   if (!body.classList.contains("in-call")) body.dataset.scene = Math.round(place);
   tiffin?.scrollTo(place);
   tiffin?.cover(solid.getBoundingClientRect().top <= 0);
+  if (train.classList.contains("rides")) {
+    const { top, height } = train.getBoundingClientRect();
+    const gone = Math.min(Math.max(-top / (height - innerHeight), 0), 1);
+    train.style.setProperty("--pull", `${gone * distance}px`);
+  }
 }
 addEventListener("scroll", follow, { passive: true });
-addEventListener("resize", follow);
-follow();
-import("./tiffin.js").then(({ show }) => show($("tiffin"))).then((made) => { tiffin = made; follow(); }).catch((error) => console.warn("No tiffin carrier:", error));
+addEventListener("resize", couple);
+couple();
+import("./tiffin.js").then(({ show }) => show($("tiffin"), BOXES.map(called))).then((made) => { tiffin = made; follow(); }).catch((error) => console.warn("No tiffin carrier:", error));
 
 // The call
 const AFTER = {
@@ -87,22 +132,42 @@ function ended(title, text, again = "Try again") {
 
 function goodbye() {
   current?.stop();
-  if (heardEnding) return ended("Case closed", "You found all six clues, and Paati told you the rest. This Paati was made up. In your own family’s case, only the person who lived it can tell you. Who will you ring?", "Play again");
-  if (found === CLUES) return ended("You found everything", "Only Paati knows how it ends, and you hung up just before she picked up. Next time, stay on the line.", "Play again");
-  const names = left.length > 1 ? `${left.slice(0, -1).join(", ")} and ${left.at(-1)} still know` : `${left[0]} still knows`;
+  if (heardEnding) return ended("Case closed", "You found all six clues and heard the ending. This story was made up. Whose true story would you ask for?", "Play again");
+  if (found === CLUES) return ended("You found everything", "You hung up just before Grandma told you the ending. Next time, stay on the line.", "Play again");
+  const names = left.map(inEnglish), ask = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
   ended("So, what really happened?", found
-    ? `You found ${found} of ${CLUES} clues. ${names} something you haven’t heard. Find every clue, and you’ll be put through to Paati for the ending.`
+    ? `You found ${found} of ${CLUES} clues. ${ask} can tell you more. Find every clue, and you’ll be put through to Grandma for the ending.`
     : "Nobody gave you a clue this time. Ask what they saw, and who else was there.", "Play again");
 }
+
+// Long lines scroll by themselves, at about the speed they're spoken, until the reader takes over.
+const quiet = matchMedia("(prefers-reduced-motion: reduce)");
+let reading = 0;
+function read(text) {
+  const line = $("line");
+  cancelAnimationFrame(reading);
+  line.textContent = text;
+  line.scrollTop = 0;
+  if (quiet.matches || line.scrollHeight <= line.clientHeight + 4) return;
+  const began = performance.now(), seconds = text.length / 12.5, shown = line.clientHeight / line.scrollHeight;
+  const turn = (now) => {
+    // Keep the words being spoken around the middle.
+    const spoken = (now - began) / 1000 / seconds;
+    line.scrollTop = (spoken - shown / 2) * line.scrollHeight;
+    if (spoken < 1) reading = requestAnimationFrame(turn);
+  };
+  reading = requestAnimationFrame(turn);
+}
+for (const kind of ["wheel", "pointerdown", "touchstart", "keydown"]) $("line").addEventListener(kind, () => cancelAnimationFrame(reading), { passive: true });
 
 function listClues(clues, holders = []) {
   found = clues.length;
   left = holders;
   $("clues-title").textContent = `Clues, ${found} of ${CLUES}`;
-  $("left").textContent = found === CLUES ? "You’ve found everything." : left.length ? `Still holding something back: ${left.join(", ")}` : "";
+  $("left").textContent = found === CLUES ? "You’ve found everything." : left.length ? `Keep asking ${left.map(called).join(", ")}.` : "";
   $("clues").replaceChildren(...clues.toReversed().map(({ from, fact }) => {
     const item = document.createElement("li"), name = document.createElement("b");
-    name.textContent = from;
+    name.textContent = called(from);
     item.append(name, fact);
     return item;
   }));
@@ -110,9 +175,8 @@ function listClues(clues, holders = []) {
 
 async function start() {
   const mine = ++attempt;
-  const language = document.querySelector("[name=language]:checked").value;
   $("who").textContent = "Setting the scene";
-  $("line").textContent = "Your browser may ask to use the microphone.";
+  read("Your browser may ask to use the microphone.");
   $("heard").textContent = "";
   $("mute").setAttribute("aria-pressed", "false");
   $("mute").textContent = "Mute";
@@ -129,8 +193,8 @@ async function start() {
         if (message.type !== "line") return;
         const box = BOXES.indexOf(message.who);
         if (message.who === STORYTELLER) heardEnding = true;
-        $("who").textContent = box < 0 ? "Your host" : message.who === STORYTELLER ? "Paati, played by an AI" : message.who;
-        $("line").textContent = message.text;
+        $("who").textContent = box < 0 ? "Your host" : message.who === STORYTELLER ? `${called(message.who)}, played by an AI` : called(message.who);
+        read(message.text);
         tiffin?.speaking(box < 0 ? null : box);
         listClues(message.clues, message.left);
       },

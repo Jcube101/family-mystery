@@ -44,6 +44,7 @@ These are Job's calls. Don't change them without asking.
 - `browser.py`: the server's end of a browser call. Captions come after `Censor`, never before it.
 - `web/`: the page, in plain HTML, CSS and JavaScript with no build step. Only `config.BROWSER_CASE` may be played from it.
   `vendor/` is three.js cut down to the parts `tiffin.js` imports. To use another part, bundle it again with esbuild.
+  `names.json` is what everyone is called in each language. The `fonts/*-title.woff2` files hold only the letters in it, so remake them when a name changes.
 - `digits.py`: finds a spoken case code.
 - `languages.py`: picks the voice's language from a sentence's script.
 - `phone.py`, `check.py` and `rehearse.py`: command-line helpers. `rehearse.py` plays a whole call out loud, so run it before going live.

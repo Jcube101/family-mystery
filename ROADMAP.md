@@ -84,6 +84,8 @@
 
 ## Changelog
 
+- **2026-12-27:** Reworked the page after a full play: names in the player's language, a train that shows the four family calls,
+  its own scrollbars, plainer words, and an up-to-date list of what does the work. The names are AI-written and unchecked by fluent speakers.
 - **2026-12-27:** The new ending is live. After the fixes, four of five games played out loud reached the ending, one of them in Tamil,
   and so did an English game on the live site. The player was an AI voice, so a person still has to try it.
 - **2026-12-26:** Played seven whole calls out loud with an AI voice as the player. One English game reached the ending. Fixed what stopped
