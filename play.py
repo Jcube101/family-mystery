@@ -67,8 +67,6 @@ Your guess about what happened, which you call a guess: {wrong_theory}
 
 HOLDING_BACK = """You know something else, but they must ask you about it first: {topic}.
 Until they do, don't say what it is. Never say anything that contradicts it, or that you don't know about it.
-If they ask whether you know more or are hiding something, or what you know in general, say there is more, and name the subject in a few words,
-as in "Ask me about the lunch". The subject is in this question, which you must not read out: {ask}
 """
 # These go beside the caller's words, where the model can't miss them.
 JUST_CALLED = "[They only called your name and asked nothing. Say hello in under six words, and nothing else.]"
@@ -76,9 +74,16 @@ ANSWER = (
     "[Answer only what they just asked, in one or two short sentences. Leave out what they didn't ask about, and "
     "don't repeat what you have said before. If you don't know, say so. Never guess.]"
 )
-ALREADY_TOLD = "[You have told them this before. Never deny it, but say it again only if they ask about it: {facts}]"
+ALREADY_TOLD = (
+    "[You have told them this before, and it is true. If it answers their question, answer from it. "
+    "Never deny it or say you don't know it, but don't bring it up otherwise: {facts}]"
+)
 NOT_MINE = "[You don't know this, but {name} does. Say so in your own way, and tell them to ask {name}.]"
-MORE_TO_TELL = "[You do know more, so never say that you know nothing else.]"
+MORE_TO_TELL = (
+    "[You do know more. Only if they ask what you know, whether you know anything else, or whether you are hiding something, "
+    "your whole answer is: yes, there is more, ask me about {about}. Say it in your own way, as something for them to do and not as a question. "
+    "Never say that you know nothing else or aren't hiding anything, and don't send them to anyone else.]"
+)
 NOTHING_LEFT = "[You have told them everything you know. Then send them to {name}, who knows more.]"
 
 HOST_PROMPT = """You are the warm AI host of a radio mystery called {title}, on the phone with a player.
@@ -153,7 +158,9 @@ REACTION_SO_FAR = {
 def is_reaction(heard: str, finished: bool = True) -> bool:
     words = re.findall(r"[\w'\u0900-\u0d7f]+", heard.lower().replace("’", "'"))
     if not finished:
-        return all(word in REACTION_SO_FAR for word in words)
+        # The last word may be cut short too, as in "Oh my Go".
+        *whole, last = words or [""]
+        return all(word in REACTION_SO_FAR for word in whole) and any(word.startswith(last) for word in REACTION_SO_FAR)
     return bool(REACTION.fullmatch(" ".join(words)))
 
 
@@ -340,10 +347,6 @@ class Game:
             return False  # an "okay" now answers the host
         return is_reaction(heard, finished) or (self._only_called(heard) and asked_for(heard, self.names, self.spellings) == self.who)
 
-    def only_a_name(self, latest: str) -> bool:
-        """Whether they called someone and haven't asked anything yet."""
-        return self._only_called(latest) and asked_for(latest, self.names, self.spellings) is not None
-
     def _only_called(self, latest: str) -> bool:
         parts = {word: word for name in self.names for word in name.lower().split()}
         _, words = spot_names(re.sub(RESPECT, "", latest, flags=re.IGNORECASE), {**self.spellings, **parts})
@@ -376,7 +379,8 @@ class Game:
         if self._knows_instead:
             notes.append(NOT_MINE.format(name=self._knows_instead))
         elif mine:
-            notes.append(MORE_TO_TELL)
+            clue = self.case["clues"][mine[0]]
+            notes.append(MORE_TO_TELL.format(about=clue.get("about") or f"this, in two or three words: {clue['unlock_when']}"))
         elif self._dry and self.waiting:
             notes.append(NOTHING_LEFT.format(name=self.still_know_something[0]))
         return " ".join(notes)
@@ -388,6 +392,11 @@ class Game:
         return OPENS_EASILY if self._dry else OPENS
 
     async def _judge(self, said: str, before: str, called: str | None) -> list[int]:
+        if called and self._only_called(said):
+            # Nothing to judge, and asking takes time. Prism has also taken a lone name for a theory.
+            self._knows_instead, self._helping = None, False
+            self.who = self.speaker = called
+            return []
         clues = {
             f"clue_{i}": f"Would `said` count as this, even loosely? {clue['unlock_when']}. "
             f"For example: \"{clue.get('ask', '')}\" \"My dad\" means the father in the story."
@@ -438,8 +447,6 @@ class Game:
         # Prism scored plain theories from 0.06 to 0.51, so the words count too.
         theory = odds["theory"] >= THEORY or (THEORISES.search(said) and "?" not in said and len(said.split()) > 3)
         to_host = self._helping or (theory and not just_opened)
-        if called and self._only_called(said):
-            to_host = self._helping = False  # Prism has taken a lone name for a theory
         self.speaker = HOST if to_host else self.who
         elsewhere = [self.case["clues"][i]["held_by"] for i in asked_about if odds[f"clue_{i}"] >= OPENS]
         self._knows_instead = elsewhere[0] if elsewhere and not just_opened else None
@@ -474,7 +481,7 @@ class Game:
         [character] = [c for c in self.case["characters"] if c["name"] == self.speaker]
         mine = [(i, clue) for i, clue in enumerate(self.case["clues"]) if clue["held_by"] == self.speaker]
         waiting = [clue for i, clue in mine if i not in self.opened]
-        holding = HOLDING_BACK.format(topic=waiting[0]["unlock_when"], ask=waiting[0].get("ask") or waiting[0]["unlock_when"]) if waiting and not self._just_opened else ""
+        holding = HOLDING_BACK.format(topic=waiting[0]["unlock_when"]) if waiting and not self._just_opened else ""
         return CHARACTER.format(
             **{**character, "memories": "\n".join(f"- {m}" for m in character["memories"])},
             scene=self.case["scene"],

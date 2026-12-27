@@ -339,7 +339,7 @@ def test_noises_are_not_questions(heard, noise):
     assert g.is_noise(heard) == noise
 
 
-@pytest.mark.parametrize("so_far, noise", [("Okay, that", True), ("Oh my", True), ("Okay, who", False), ("அவர்", False)])
+@pytest.mark.parametrize("so_far, noise", [("Okay, that", True), ("Oh my", True), ("Oh my Go", True), ("Okay, wh", True), ("Okay, wher", False), ("Okay, who", False), ("அவர்", False)])
 def test_a_remark_is_waited_for(so_far, noise):
     assert game().is_noise(so_far, finished=False) == noise
 
@@ -357,9 +357,6 @@ def test_okay_can_answer_the_host_at_the_end():
     assert not g.is_noise("Okay.") and g.is_noise("Hmm.")
 
 
-def test_a_name_alone_is_told_from_a_question():
-    g = game()
-    assert g.only_a_name("Selvam.") and not g.only_a_name("Selvam, who came by?") and not g.only_a_name("Okay.")
 
 
 def test_what_the_storyteller_is_called():

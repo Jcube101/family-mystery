@@ -88,7 +88,7 @@ have worked in English and Tamil. The roadmap lists what still needs trying on a
    theory is right, and sends them to the storyteller. Asked for a clue, the host suggests who to ask about what.
 6. A character remembers only their own part of the conversation. Characters talk plainly: they don't hint at secrets or tease.
    A sound with no words in it, or a lone name of whoever is already talking, gets no answer and interrupts nobody.
-   Neither does a passing remark such as "okay, that is good". After a lone name, the character waits a moment in case a question follows.
+   Neither does a passing remark such as "okay, that is good".
 7. A player who asks the wrong person is told who to ask. After a question that finds nothing, clues open more
    easily until one is found. After two, the host gives them a question to ask, and that clue then opens more easily still. Asking anyone for a clue brings the host.
 

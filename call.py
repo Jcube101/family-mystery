@@ -84,9 +84,6 @@ SWITCH_SECONDS = 2
 live: set[PipelineWorker] = set()
 
 
-NAME_PAUSE = 0.5  # how long someone gets to go on after saying only a name
-
-
 class CallRecord:
     """Writes the words and delays of a call to calls/, which git ignores.
 
@@ -365,9 +362,6 @@ class Prompter(FrameProcessor):
         if isinstance(frame, LLMContextFrame):
             messages = frame.context.get_messages()
             if game := self._host.game:
-                if game.only_a_name(messages[-1]["content"]):
-                    # The question often follows the name after a breath, and cancels this. Saying hello at once talked over it.
-                    await asyncio.sleep(NAME_PAUSE)
                 messages = await game.next_line(messages)
                 self._voice.speaker = game.voice
                 self._record.add(answering=game.speaker, clues_opened=len(game.found))
