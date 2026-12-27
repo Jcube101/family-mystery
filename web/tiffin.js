@@ -201,7 +201,7 @@ export async function show(canvas, names) {
   }
   await engrave(names);
 
-  let space = [], picker = 0, callSpace = 0.4, room = 1;
+  let space = [], picker = 0, callSpace = 0.4, room = 1, gap = { middle: 0.575, width: 0.3 };
   const NEEDS = [0.45, 0.45, 0.57, 0.5, 0.42, 0.42]; // how much of a phone's height each scene's carrier fills
   let goal = 0, at = 0, calling = false, called = 0, speaker = null, loudness = () => 0;
   let width = 0, height = 0, frameId = 0, last = 0, shown = "";
@@ -262,10 +262,15 @@ export async function show(canvas, names) {
     const under = picker * (1 - ease(Math.min(at, 1))) * (1 - ease(called));
     const share = Math.min(Math.max((free - under - 0.05) / mix(NEEDS[from], NEEDS[to], ease(at - from)), 0.45), 1);
     // With hardly any room in a call, it ends up beyond what the camera sees, and the words have the screen.
-    room += (Math.min(Math.max((callSpace - 0.05) / 0.34, 0.3), 1) - room) * follow;
-    const distance = (tall ? mix(22.5 / share, 28.5 / room, ease(called)) : 12.6 * Math.max(1, 1.75 / camera.aspect)) / pose.near;
+    const above = (callSpace - 0.05) / 0.34;
+    room += ((above < 0.45 ? 0.25 : Math.min(above, 1)) - room) * follow;
+    // In a call on a wide screen it stands between the captions and the clues, and is as big as that gap allows.
+    const usual = 12.6 * Math.max(1, 1.75 / camera.aspect);
+    const between = (2.95 * pose.near) / (2 * Math.tan((camera.fov * Math.PI) / 360) * camera.aspect * gap.width);
+    const wide = mix(usual, Math.max(usual, between), ease(called));
+    const distance = (tall ? mix(22.5 / share, 28.5 / room, ease(called)) : wide) / pose.near;
     const seen = 2 * distance * Math.tan((camera.fov * Math.PI) / 360);
-    const aside = tall ? 0 : seen * camera.aspect * mix(0.255, 0.075, ease(called));
+    const aside = tall ? 0 : seen * camera.aspect * mix(0.255, gap.middle - 0.5, ease(called));
     const down = tall ? seen * mix(0.46 - 0.23 * share, 0.45 - 0.18 * room, ease(called)) - seen * under : 0;
     camera.position.set(-aside, pose.look + 1.5 - down, distance);
     camera.lookAt(-aside, pose.look - down, 0);
@@ -283,7 +288,7 @@ export async function show(canvas, names) {
     scrollTo(value) { goal = value; wake(); },
     // How much of the window is free above the words of each scene, and how much of the first the languages take, from 0 to 1.
     leave(free, languages) { space = free; picker = languages; wake(); },
-    leaveInCall(free) { callSpace = free; wake(); },
+    leaveInCall(free, between) { callSpace = free; gap = between; wake(); },
     cover(yes) { hidden = yes; if (!yes) wake(); },
     call(on, meter) { calling = on; speaker = null; loudness = meter ?? (() => 0); wake(); },
     speaking(index) { speaker = index; },

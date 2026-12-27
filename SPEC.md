@@ -125,7 +125,8 @@ have worked in English and Tamil. The roadmap lists what still needs trying on a
   The rest about AI is in the page's questions section, not in the story.
 - The first screen has a button to the case below it, and each suspect has one to the next.
 - The story, the suspects and the call are written in every language, from `web/words.json`. The sections after them are in English.
-- Until the first clue is found, the clue list shows whom to ask, and what.
+- Until the first clue is found, the clue list shows whom to ask, and what. On a phone in a call it then shows the newest clue,
+  and its heading opens the rest.
 - A visitor picks a language, on the first screen or before a call, from those `/lines` lists. The names on the tiffin, the captions and the clues follow it,
   from `web/names.json`. After that the game is the same as on the phone.
 - The page says the host is still talking, then says plainly when it's the player's turn: after about a second of quiet.

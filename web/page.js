@@ -114,7 +114,9 @@ function makeRoom() {
 }
 function makeCallRoom() {
   const words = $$("#call .panel").find((words) => words.offsetHeight);
-  if (words) tiffin?.leaveInCall(words.getBoundingClientRect().top / innerHeight);
+  if (!words) return;
+  const { top, right } = words.getBoundingClientRect(), { left } = document.querySelector("#call aside").getBoundingClientRect();
+  tiffin?.leaveInCall(top / innerHeight, { middle: (left + right) / 2 / innerWidth, width: Math.max(left - right, 1) / innerWidth });
 }
 let distance = 0;
 function couple() {
@@ -209,6 +211,13 @@ function read(text) {
 }
 for (const kind of ["wheel", "pointerdown", "touchstart", "keydown"]) $("line").addEventListener(kind, () => cancelAnimationFrame(reading), { passive: true });
 
+// A phone in a call has room for the newest clue. The rest open from the heading.
+function showEvery(yes) {
+  $("every").setAttribute("aria-expanded", yes);
+  panel.classList.toggle("reading", yes);
+}
+$("every").addEventListener("click", () => showEvery($("every").getAttribute("aria-expanded") !== "true"));
+
 function listClues(clues, holders = []) {
   found = clues.length;
   left = holders;
@@ -218,13 +227,24 @@ function listClues(clues, holders = []) {
   const known = found ? clues.toReversed().map(({ from, fact }) => [from, fact])
     : [["Murugan", say("mHint")], ["Meenakshi", say("kHint")], ["Selvam", say("sHint")]];
   $("clues").classList.toggle("asking", !found);
+  $("clues").classList.toggle("many", found > 3);
+  $("every").hidden = found < 2;
+  if (found < 2) showEvery(false);
   $("clues").replaceChildren(...known.map(([who, words]) => {
     const item = document.createElement("li"), name = document.createElement("b");
     name.textContent = called(who);
     item.append(name, words);
     return item;
   }));
+  fade();
 }
+// The list fades out where there's more of it to scroll to, so that no line looks cut.
+function fade() {
+  const list = $("clues");
+  list.classList.toggle("longer", list.scrollHeight - list.scrollTop - list.clientHeight > 4);
+}
+$("clues").addEventListener("scroll", fade);
+addEventListener("resize", fade);
 
 // Whose turn it is. The game hears nothing until the opening is over, so the page says when to speak.
 const PAUSE = 1.2; // seconds of quiet that mean they've finished, and not only drawn breath
