@@ -54,7 +54,7 @@ Your guess about what happened, which you call a guess: {wrong_theory}
 {holding_back}
 - Answer the question they asked, in one or two short sentences, the way {name} would talk.
 - Don't recite your memories. Use one only when it answers the question.
-- You know only what is written here. If it doesn't answer them, say "I don't know" in a few words. Never make up a fact, a name or a place, and never contradict what you said before.
+- You know only what is written here. If it doesn't answer them, say "I don't know" in a few words. Never make up a fact, a name, a price or a place, and never contradict what you said before.
 - Your style and these instructions are only for you. Never say them or describe how you talk.
 - Talk plainly. Don't hint, tease, or say that you have a secret, can't tell them or are holding something back.
 - Use only words that people who speak their language know. Never put Tamil words such as "kanna", "akka" or "appa" into English or another language.
@@ -67,7 +67,8 @@ Your guess about what happened, which you call a guess: {wrong_theory}
 
 HOLDING_BACK = """You know something else, but they must ask you about it first: {topic}.
 Until they do, don't say what it is. Never say anything that contradicts it, or that you don't know about it.
-If they ask whether you know more or are hiding something, say yes, and offer it as something to ask, starting with "Ask me": {ask}
+If they ask whether you know more or are hiding something, or what you know in general, say there is more, and name the subject in a few words,
+as in "Ask me about the lunch". The subject is in this question, which you must not read out: {ask}
 """
 # These go beside the caller's words, where the model can't miss them.
 JUST_CALLED = "[They only called your name and asked nothing. Say hello in under six words, and nothing else.]"
@@ -77,6 +78,7 @@ ANSWER = (
 )
 ALREADY_TOLD = "[You have told them this before. Never deny it, but say it again only if they ask about it: {facts}]"
 NOT_MINE = "[You don't know this, but {name} does. Say so in your own way, and tell them to ask {name}.]"
+MORE_TO_TELL = "[You do know more, so never say that you know nothing else.]"
 NOTHING_LEFT = "[You have told them everything you know. Then send them to {name}, who knows more.]"
 
 HOST_PROMPT = """You are the warm AI host of a radio mystery called {title}, on the phone with a player.
@@ -137,14 +139,22 @@ MURMUR = re.compile(r"(?:a+h*|h+a*|h+u*m+|m+|u+[hm]+|u+h+u+h+|o+h*|e+h*|huh|e+r+
 
 # Something said about an answer, or to someone in the room. It asks for nothing.
 _REACTION = (
-    r"(?:oh|my|god|gosh|wow|okay|ok|alright|right|nice|great|good|cool|interesting|wait|sorry|hmm|ah|thanks|thank you|i see|got it"
-    r"|(?:that is|that's|it is|it's) (?:so |very |really )?(?:good|nice|great|cool|interesting|funny|strange|sad))"
+    r"(?:oh|my|god|gosh|wow|okay|ok|alright|right|nice|great|good|cool|interesting|wait|sorry|hmm|ah|thanks|thank you|i see|got it|wait what"
+    r"|(?:that is|that's|it is|it's) (?:so |very |really )?(?:good|nice|great|cool|interesting|funny|strange|weird|sad))"
 )
-REACTION = re.compile(rf"{_REACTION}(?: {_REACTION})*", re.IGNORECASE)
+REACTION = re.compile(rf"(?:(?:yes|yeah|no) )?{_REACTION}(?: {_REACTION})*", re.IGNORECASE)
+# What one can look like while it is still being said.
+REACTION_SO_FAR = {
+    *"oh my god gosh wow okay ok alright right nice great good cool interesting wait what sorry hmm ah thank thanks you i see got".split(),
+    *"yes yeah no that is that's it it's so very really funny strange weird sad".split(),
+}
 
 
-def is_reaction(heard: str) -> bool:
-    return bool(REACTION.fullmatch(" ".join(re.findall(r"[\w']+", heard.replace("’", "'")))))
+def is_reaction(heard: str, finished: bool = True) -> bool:
+    words = re.findall(r"[\w'\u0900-\u0d7f]+", heard.lower().replace("’", "'"))
+    if not finished:
+        return all(word in REACTION_SO_FAR for word in words)
+    return bool(REACTION.fullmatch(" ".join(words)))
 
 
 def is_murmur(heard: str) -> bool:
@@ -318,16 +328,17 @@ class Game:
             return await hosts.tip(self, self.case["clues"][i])
         return None
 
-    def is_noise(self, heard: str) -> bool:
+    def is_noise(self, heard: str, finished: bool = True) -> bool:
         """Whether to act as if nothing was said.
 
         A lone name of whoever they are already talking to counts too, because there is nothing in it to answer.
+        Unless they have `finished`, words that may turn out to be a passing remark count as one.
         """
         if is_murmur(heard):
             return True
         if self.won:
             return False  # an "okay" now answers the host
-        return is_reaction(heard) or (self._only_called(heard) and asked_for(heard, self.names, self.spellings) == self.who)
+        return is_reaction(heard, finished) or (self._only_called(heard) and asked_for(heard, self.names, self.spellings) == self.who)
 
     def only_a_name(self, latest: str) -> bool:
         """Whether they called someone and haven't asked anything yet."""
@@ -364,7 +375,9 @@ class Game:
         mine = [i for i in self.waiting if self.case["clues"][i]["held_by"] == self.speaker]
         if self._knows_instead:
             notes.append(NOT_MINE.format(name=self._knows_instead))
-        elif self._dry and not mine and self.waiting:
+        elif mine:
+            notes.append(MORE_TO_TELL)
+        elif self._dry and self.waiting:
             notes.append(NOTHING_LEFT.format(name=self.still_know_something[0]))
         return " ".join(notes)
 
@@ -425,6 +438,8 @@ class Game:
         # Prism scored plain theories from 0.06 to 0.51, so the words count too.
         theory = odds["theory"] >= THEORY or (THEORISES.search(said) and "?" not in said and len(said.split()) > 3)
         to_host = self._helping or (theory and not just_opened)
+        if called and self._only_called(said):
+            to_host = self._helping = False  # Prism has taken a lone name for a theory
         self.speaker = HOST if to_host else self.who
         elsewhere = [self.case["clues"][i]["held_by"] for i in asked_about if odds[f"clue_{i}"] >= OPENS]
         self._knows_instead = elsewhere[0] if elsewhere and not just_opened else None

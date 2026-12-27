@@ -84,7 +84,7 @@ SWITCH_SECONDS = 2
 live: set[PipelineWorker] = set()
 
 
-NAME_PAUSE = 0.8  # how long someone gets to go on after saying only a name
+NAME_PAUSE = 0.5  # how long someone gets to go on after saying only a name
 
 
 class CallRecord:
@@ -166,7 +166,7 @@ class Murmurs(FrameProcessor):
             self._stop = frame
             return
         elif isinstance(frame, TranscriptionFrame | InterimTranscriptionFrame):
-            if self._host.game.is_noise(frame.text):
+            if self._host.game.is_noise(frame.text, finished=isinstance(frame, TranscriptionFrame)):
                 if self._start:
                     return
             elif self._start:

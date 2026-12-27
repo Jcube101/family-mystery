@@ -34,6 +34,12 @@ def test_it_starts_in_the_language_they_picked():
     assert language_to_follow(["Who took the lunch?"], "bn-IN") == Language.EN_IN
 
 
+def test_tamil_in_english_letters_is_not_english():
+    assert language_to_follow(["Saappaattai yaarkitta koduttheenga?"], "ta-IN") == Language.TA_IN
+    assert language_to_follow(["Khana kisko diya the?"], "hi-IN") == Language.HI_IN
+    assert language_to_follow(["Can we speak English?"], "ta-IN") == Language.EN_IN
+
+
 def test_the_note_goes_on_a_copy():
     messages = [{"role": "user", "content": "हाँ, मैं आ रहा हूँ।"}]
     assert "Reply in Hindi" in with_language_note(messages)[-1]["content"]

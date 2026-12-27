@@ -129,6 +129,9 @@ Decisions with their reasons, and surprises worth not repeating.
 - **A suggested question sounds like a question.** Stuck players used to get one from the character ("What was inside the
   carrier?"), and the first outside player answered it. Only the host gives tips now, and says that they are tips.
 - **People test the opening before they test the game.** It took 55 seconds, and nothing said during it is heard. It is now about a third shorter.
+- **Sarvam can write a short first Tamil, Hindi or Telugu question in English letters.** Taken for English, it got an English
+  answer. English letters now change the language only if the sentence has a plainly English word in it.
+- **Half a remark looks like a question.** "Okay, that" cut a character off before "is good" arrived, so the game now waits for the rest.
 - **A guess has pauses in it.** The first pause used to end it, mid-sentence.
 
 - **A fix to the page didn't reach people who had already opened it.** Cloudflare replaced our "check every time"

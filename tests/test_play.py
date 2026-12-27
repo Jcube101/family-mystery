@@ -330,12 +330,25 @@ def test_tamil_words_stay_in_tamil():
     "heard, noise",
     [("Uh.", True), ("Akka.", True), ("Hmm, ah.", True), ("அக்கா.", True), ("Meenakshi Akka.", True), ("Selvam?", False),
      ("Meenakshi, who came by?", False), ("No.", False), ("Him?", False), ("ஆமா", False), ("हाँ", False),
-     ("Oh my God. Okay.", True), ("Okay, that is good.", True), ("Okay, who came by?", False), ("That is strange, why?", False), ("Yes.", False)],
+     ("Oh my God. Okay.", True), ("Okay, that is good.", True), ("Okay, who came by?", False), ("That is strange, why?", False), ("Yes.", False),
+     ("Yes, okay.", True), ("That's weird.", True), ("Wait, what?", True), ("Wait, what was in it?", False)],
 )
 def test_noises_are_not_questions(heard, noise):
     g = game()
     g.who = "Meenakshi"
     assert g.is_noise(heard) == noise
+
+
+@pytest.mark.parametrize("so_far, noise", [("Okay, that", True), ("Oh my", True), ("Okay, who", False), ("அவர்", False)])
+def test_a_remark_is_waited_for(so_far, noise):
+    assert game().is_noise(so_far, finished=False) == noise
+
+
+def test_a_lone_name_is_never_a_theory(monkeypatch):
+    g = game()
+    prism(monkeypatch, "Meenakshi", theory=0.9)
+    ask(g, [], "Meenakshi.")
+    assert g.speaker == "Meenakshi"
 
 
 def test_okay_can_answer_the_host_at_the_end():

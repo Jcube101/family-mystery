@@ -4,6 +4,8 @@ Sarvam wants one language code per request, matching the main text. A Tamil
 sentence with English words in it is still Tamil, so any Indian script wins.
 """
 
+import re
+
 from pipecat.transcriptions.language import Language
 
 # First and last code point of each script. Devanagari is treated as Hindi.
@@ -47,6 +49,16 @@ NAMES = {
 }
 
 
+# Words that make a sentence English. Without one, words in English letters may be Tamil or Hindi: Sarvam has written
+# "சாப்பாட்டை யார்கிட்ட குடுத்தீங்க?" as "Saappaattai yaarkitta koduttheenga?". Left out: English words that Hindi
+# also has in English letters, such as "the", "is", "me" and "do".
+ENGLISH = re.compile(
+    r"\b(?:who|what|when|where|why|how|which|did|does|was|were|you|your|he|she|his|him|they|my|it|that|this|there"
+    r"|and|of|with|from|for|about|can|could|have|has|had|not|don't|didn't|tell|know|think|want|english)\b",
+    re.IGNORECASE,
+)
+
+
 def language_to_follow(messages: list[str], start: str | None = None) -> Language | None:
     """The language to reply in, given everything the caller has said, oldest first.
 
@@ -58,6 +70,8 @@ def language_to_follow(messages: list[str], start: str | None = None) -> Languag
         words = message.split()
         indian = [language_of(word) for word in words if language_of(word) != Language.EN_IN]
         spoken = max(set(indian), key=indian.count) if len(indian) * 3 >= len(words) and indian else Language.EN_IN
+        if spoken == Language.EN_IN and not indian and following and not ENGLISH.search(message):
+            continue
         if len(words) >= 3 or following is None or (i == 0 and spoken != Language.EN_IN):
             following = spoken
     return following
