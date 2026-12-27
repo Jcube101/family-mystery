@@ -363,3 +363,20 @@ def test_what_the_storyteller_is_called():
     g = game()
     g.language = "hi-IN"
     assert "दादी" in "".join(line.text for line in hosts.farewell(g)) and "Paati" not in hosts.offer_to_ring(g).text
+
+
+@pytest.mark.parametrize("said, odds", [("What do you know?", 0), ("Are you hiding something?", 0), ("உங்களுக்கு என்ன தெரியும்?", 0.9)])
+def test_someone_with_more_to_tell_says_so(monkeypatch, said, odds):
+    g = game()
+    g.who = "Selvam"
+    prism(monkeypatch, "Selvam", fishing=odds, clue_0=0.9, clue_4=0.9)
+    note = ask(g, [], said)[-1]["content"]
+    assert "ask me about" in note and "Murugan does" not in note and not g.opened
+
+
+@pytest.mark.parametrize("said", ["What do you know about the lunch?", "Did you see Kamala that evening?"])
+def test_a_real_question_gets_a_real_answer(monkeypatch, said):
+    g = game()
+    g.who = "Selvam"
+    prism(monkeypatch, "Selvam")
+    assert "ask me about" not in ask(g, [], said)[-1]["content"]

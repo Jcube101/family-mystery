@@ -32,6 +32,7 @@ OPENS = 0.25
 OPENS_EASILY = 0.2  # after a question that found nothing
 OPENS_AFTER_TIP = 0.12  # once the host has given them the question to ask
 HELP = 0.7
+FISHING = 0.7
 THEORY = 0.8
 
 # How many questions in a row may find nothing before the host gives a tip. Characters used to suggest a question
@@ -78,11 +79,10 @@ ALREADY_TOLD = (
     "[You have told them this before, and it is true. If it answers their question, answer from it. "
     "Never deny it or say you don't know it, but don't bring it up otherwise: {facts}]"
 )
-NOT_MINE = "[You don't know this, but {name} does. Say so in your own way, and tell them to ask {name}.]"
+NOT_MINE = "[Unless you have told them the answer already: you don't know this, but {name} does. Say so in your own way, and tell them to ask {name}.]"
 MORE_TO_TELL = (
-    "[You do know more. Only if they ask what you know, whether you know anything else, or whether you are hiding something, "
-    "your whole answer is: yes, there is more, ask me about {about}. Say it in your own way, as something for them to do and not as a question. "
-    "Never say that you know nothing else or aren't hiding anything, and don't send them to anyone else.]"
+    "[They want to know if you have more to tell, and you do. Your whole answer is: yes, there is more, ask me about {about}. Put it "
+    "in your own words, as something for them to do and not as a question. Don't tell any of it, and don't send them to anyone else.]"
 )
 NOTHING_LEFT = "[You have told them everything you know. Then send them to {name}, who knows more.]"
 
@@ -100,6 +100,11 @@ They can question {names}. They say a name to switch.
 {speaking}"""
 
 ASKS_FOR_HELP = re.compile(r"\b(clues?|hints?|stuck)\b", re.IGNORECASE)
+# Prism judges this in every language, and these words settle it in English.
+FISHES = re.compile(
+    r"\bwhat (?:do|else do) you know\W*$|\b(?:know|remember|tell me) (?:anything|something) (?:else|more)\W*$|\b(?:are you|you are|you're) hiding (?:something|anything)\b",
+    re.IGNORECASE,
+)
 THEORISES = re.compile(r"\bi (think|bet|guess|reckon)\b|\bmy (guess|theory)\b|நினைக்கிறேன்|मुझे लगता|मेरे ख़याल", re.IGNORECASE)
 # How many sentences each may say. Left alone, characters recite everything they know, and get some of it wrong.
 MOST_SENTENCES = 2
@@ -225,6 +230,7 @@ class Game:
         self._untold: list[int] = []  # opened, but the reply hasn't been checked yet
         self._tipped: set[int] = set()
         self._helping = False  # the host has been asked for a clue
+        self._fishing = False  # they asked if there is more, not about anything in particular
         self._dry = 0  # questions in a row that found nothing
         self.script: str | None = None  # this turn's reply, if it is already written
         self._knows_instead: str | None = None  # someone else who could answer this question
@@ -376,12 +382,14 @@ class Game:
         if told:
             notes.append(ALREADY_TOLD.format(facts=told))
         mine = [i for i in self.waiting if self.case["clues"][i]["held_by"] == self.speaker]
-        if self._knows_instead:
-            notes.append(NOT_MINE.format(name=self._knows_instead))
-        elif mine:
+        if self._fishing and mine:
             clue = self.case["clues"][mine[0]]
             notes.append(MORE_TO_TELL.format(about=clue.get("about") or f"this, in two or three words: {clue['unlock_when']}"))
-        elif self._dry and self.waiting:
+        elif self._fishing and self.waiting:
+            notes.append(NOTHING_LEFT.format(name=self.still_know_something[0]))
+        elif self._knows_instead:
+            notes.append(NOT_MINE.format(name=self._knows_instead))
+        elif self._dry and not mine and self.waiting:
             notes.append(NOTHING_LEFT.format(name=self.still_know_something[0]))
         return " ".join(notes)
 
@@ -394,7 +402,7 @@ class Game:
     async def _judge(self, said: str, before: str, called: str | None) -> list[int]:
         if called and self._only_called(said):
             # Nothing to judge, and asking takes time. Prism has also taken a lone name for a theory.
-            self._knows_instead, self._helping = None, False
+            self._knows_instead, self._helping, self._fishing = None, False, False
             self.who = self.speaker = called
             return []
         clues = {
@@ -417,13 +425,15 @@ class Game:
                     ),
                     "help": "Does `said` ask for a clue, a hint or help with the game?",
                     "theory": "Does `said` offer an explanation of what really happened, or ask to be told the ending?",
+                    "fishing": "Does `said` only ask what this person knows in general, whether they know anything more, or "
+                    "whether they are hiding something, without asking about any particular person, thing or time?",
                     **clues,
                 },
                 timeout=2.5,
             )
         except Exception as error:
             logger.warning(f"Couldn't judge what was said, so no clue opens: {error!r}")
-            self._knows_instead, self._helping = None, False
+            self._knows_instead, self._helping, self._fishing = None, False, False
             self.who = self.speaker = called or self.who
             return []
 
@@ -433,10 +443,11 @@ class Game:
             self.who = called
         elif odds["who"][name] >= sure:
             self.who = name
+        self._fishing = bool(FISHES.search(said)) or odds.get("fishing", 0) >= FISHING
         asked_about = [
             i
             for i in self.waiting
-            if not self._only_called(said) and odds.get(f"clue_{i}", 0) >= self._bar(i)
+            if not self._fishing and not self._only_called(said) and odds.get(f"clue_{i}", 0) >= self._bar(i)
         ]
         # One clue at a time: the one they asked about most plainly.
         mine = [i for i in asked_about if self.case["clues"][i]["held_by"] == self.who]

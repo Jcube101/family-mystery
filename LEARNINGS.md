@@ -132,6 +132,8 @@ Decisions with their reasons, and surprises worth not repeating.
 - **Sarvam can write a short first Tamil, Hindi or Telugu question in English letters.** Taken for English, it got an English
   answer. English letters now change the language only if the sentence has a plainly English word in it.
 - **Half a remark looks like a question.** "Okay, that" cut a character off before "is good" arrived, so the game now waits for the rest.
+- **"Only if" gets ignored.** A note saying "only if they ask whether you know more" went with every question, and characters
+  dodged ordinary questions with it. Prism now judges whether they asked that, and the note goes only then.
 - **A guess has pauses in it.** The first pause used to end it, mid-sentence.
 
 - **A fix to the page didn't reach people who had already opened it.** Cloudflare replaced our "check every time"
