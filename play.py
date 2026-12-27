@@ -67,7 +67,7 @@ Your guess about what happened, which you call a guess: {wrong_theory}
 - If asked whether you are an AI, say yes, you are an AI playing a part.
 {speaking}"""
 
-HOLDING_BACK = """You know something else, but they must ask you about it first: {topic}.
+HOLDING_BACK = """You know something else, about {topic}, but they must ask you about it first.
 Until they do, don't say what it is. Never say anything that contradicts it, or that you don't know about it.
 """
 # These go beside the caller's words, where the model can't miss them.
@@ -495,9 +495,11 @@ class Game:
         [character] = [c for c in self.case["characters"] if c["name"] == self.speaker]
         mine = [(i, clue) for i, clue in enumerate(self.case["clues"]) if clue["held_by"] == self.speaker]
         waiting = [clue for i, clue in mine if i not in self.opened]
-        holding = HOLDING_BACK.format(topic=waiting[0]["unlock_when"]) if waiting and not self._just_opened else ""
+        # What they have told is theirs to use. Without this, Meenakshi told of that morning and then denied it.
+        remembers = [*character["memories"], *(clue["fact"] for i, clue in mine if i in self.opened)]
+        holding = HOLDING_BACK.format(topic=waiting[0].get("about") or f"this: {waiting[0]['unlock_when']}") if waiting and not self._just_opened else ""
         return CHARACTER.format(
-            **{**character, "memories": "\n".join(f"- {m}" for m in character["memories"])},
+            **{**character, "memories": "\n".join(f"- {m}" for m in remembers)},
             scene=self.case["scene"],
             question=self.case["question"],
             holding_back=holding,
@@ -531,11 +533,11 @@ def shorten(line: str) -> str:
 
 
 def opening(case: dict) -> str:
-    """The scene and the cast. The host has already said that it is an AI."""
+    """The scene and the cast. The host has already said that every voice is an AI."""
     people = [f"{c['name']}, {c['role'][0].lower()}{c['role'][1:]}" for c in case["characters"]]
     return (
         f"Tonight's mystery is called {case['title']}. {case['scene']} {case['question']} "
-        f"You can question {'; '.join(people[:-1])}; and {people[-1]}. They are AI voices too. "
+        f"You can question {'; '.join(people[:-1])}; and {people[-1]}."
         f"Say a name to switch. Only {case['storyteller']} knows how it ends. Who would you like to talk to first?"
     )
 

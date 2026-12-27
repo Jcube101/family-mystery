@@ -183,7 +183,8 @@ and the app checks Twilio's signature itself. Then run `phone.py point` with the
 
 ## Privacy
 
-- The AI says it is an AI, and that it keeps a written record, before the caller can speak.
+- Before anyone can speak, they are told that the voices are AI and that a written record is kept: by the host on the phone, and by
+  the page in the browser.
 - That record is the words, the detected languages and the reply delays, in `calls/` on your computer. Git ignores
   the folder. Call audio isn't saved. Delete the files when you don't need them.
 - On a story call, nothing is saved until the caller clearly says yes. After that, the case and its ending go

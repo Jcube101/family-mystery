@@ -84,6 +84,8 @@
 
 ## Changelog
 
+- **2026-12-28:** Players are told about AI once, before they speak, and not again during the story. The opening now says that Kamala is
+  their grandma. Characters keep hold of what they have told, and offer more in their own person. The new lines are AI-written and unchecked.
 - **2026-12-27:** After a new player's first try: the page says when it's their turn to speak, and retries by itself if the
   connection drops at the start. Tried with stand-in voices only.
 - **2026-12-27:** Someone outside the build finished a game, on the third try. Then fixed what slowed them down: a shorter opening, tips only

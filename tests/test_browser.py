@@ -111,7 +111,7 @@ def test_what_the_page_is_told(monkeypatch):
 
     asyncio.run(with_browser_call(monkeypatch, services, conversation))
     first = next(m for m in seen if m["type"] == "line")
-    assert first["who"] == "host" and "I'm an AI" in first["text"] and "Tiffin" in first["text"]
+    assert first["who"] == "host" and "AI" not in first["text"] and "Tiffin" in first["text"]
     assert {"type": "heard", "text": "Murugan, hello there."} in seen
     assert {"type": "line", "who": "Murugan", "text": "Hello to you.", "clues": [], "left": play.Game(cases.load("1210"), {"voices": {}}, "").names} in seen
 

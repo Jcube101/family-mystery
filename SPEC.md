@@ -100,8 +100,8 @@ have worked in English and Tamil. The roadmap lists what still needs trying on a
    and a guess is over after about 3 seconds of quiet.
 3. In a real family's case, the host then offers the call home, below, or if it can't, tells the player to ring the
    storyteller, and hangs up. The app never tells a real ending.
-4. A made-up case has nobody to ring, so the host says that an AI is playing the storyteller and puts the player
-   through. The stand-in tells the ending, from a recording if there is one.
+4. A made-up case has nobody to ring, so an AI plays the storyteller, and the host puts the player
+   through. The hello has already said that every voice is AI, so it isn't said again here. The stand-in tells the ending, from a recording if there is one.
 5. After 20 minutes, or a minute in which nobody talks, the host says how many clues were found and who to talk to next time. A finish that has begun
    gets up to 3 more minutes.
 6. The web page shows who still knows something, and has its own closing words for a full, partial or empty game.
@@ -119,7 +119,8 @@ have worked in English and Tamil. The roadmap lists what still needs trying on a
 ## Playing from the web page (built, one scripted exchange tried live with the real voices)
 
 - The page at `/` explains the idea and plays one case, the fictional 1210. No other case can be reached from it.
-- The page says it is an AI that keeps a written record before the visitor starts, and the host says so again.
+- The page says beside the button that starts a call that the voices are AI and that a written record is kept. The host doesn't repeat it
+  there. On a phone call nobody has seen the page, so the host says it, once, in the hello.
 - A visitor picks a language from those `/lines` lists. The names on the tiffin, the captions and the clues follow it,
   from `web/names.json`. After that the game is the same as on the phone.
 - The page says the host is still talking, then says plainly when it's the player's turn: after about a second of quiet.

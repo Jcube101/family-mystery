@@ -566,7 +566,7 @@ def test_ringing_in_with_a_code(monkeypatch, keyed):
         await until(lambda: services.voices[-1] == "v1", "a character to answer")
 
     asyncio.run(with_call(monkeypatch, services, conversation, "/voice"))
-    assert "I'm an AI" in services.said[0][1]
+    assert "Every voice you'll hear is AI" in services.said[0][1]
     assert len(services.prompts) == 1
 
 

@@ -234,7 +234,7 @@ async def talk(request: Request, language: str = "en-IN"):
     if browser_calls >= config.MAX_BROWSER_CALLS:
         return JSONResponse({"problem": "busy"}, status_code=503)
     try:
-        host = await hosts.play_case(config.BROWSER_CASE, language)
+        host = await hosts.play_case(config.BROWSER_CASE, language, told=True)
     except Exception as error:
         logger.error(f"Couldn't set the scene for a browser call: {error!r}")
         return JSONResponse({"problem": "broken"}, status_code=503)

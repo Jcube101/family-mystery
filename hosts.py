@@ -187,7 +187,7 @@ def approval(code: str, phone: str = "") -> Host:
 def front_desk() -> Host:
     """Whoever rings the number. They play a case by giving its code."""
     lines = LINES["en-IN"]
-    greeting = f"{lines['hello']} {lines['code_ask']}"
+    greeting = f"{lines['hello']} {lines['notice']} {lines['code_ask']}"
     try:
         if cases.load("1210")["status"] == "approved":
             greeting += f" {lines['code_example']}"
@@ -196,6 +196,8 @@ def front_desk() -> Host:
     return Host(greeting=greeting, minutes=20, asks_code=True)
 
 
-async def play_case(code: str, language: str) -> Host:
+async def play_case(code: str, language: str, told: bool = False) -> Host:
+    """`told` means that they have read on the page that the voices are AI and that a record is kept."""
     game, scene = await play.begin(code, language, SPEAKING)
-    return Host(greeting=f"{line(language, 'hello')} {scene}", minutes=20, game=game)
+    hello = line(language, "hello") if told else f"{line(language, 'hello')} {line(language, 'notice')}"
+    return Host(greeting=f"{hello} {scene}", minutes=20, game=game)

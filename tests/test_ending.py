@@ -16,6 +16,7 @@ import config
 import ending
 import hosts
 import play
+from lines import line
 
 CASE = json.loads((cases.Path(play.__file__).parent / "example/case.json").read_text(encoding="utf-8"))
 HEART = json.loads((cases.Path(play.__file__).parent / "example/ending.json").read_text(encoding="utf-8"))
@@ -271,3 +272,9 @@ def test_a_question_that_found_nothing_makes_the_next_one_easier(monkeypatch, ex
     assert not g.opened
     ask(g, messages, "Where was her father going?")
     assert g.opened == [2]
+
+
+def test_a_phone_player_is_told_once_that_the_voices_are_ai(example):
+    for language in cases.words("1210"):
+        ring, browse = (asyncio.run(hosts.play_case("1210", language, told)).greeting for told in (False, True))
+        assert ring.count("AI") == 1 and "AI" not in browse + line(language, "put_through")
