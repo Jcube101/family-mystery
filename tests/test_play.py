@@ -189,6 +189,7 @@ def test_asking_for_the_storyteller_reaches_the_host(monkeypatch):
     g.who = "Murugan"
     prism(monkeypatch, "Murugan")
     prompt = ask(g, [], "I'd love to talk to Grandma.")
+    assert "once they have found every clue" in prompt[-1]["content"]
     assert g.speaker == play.HOST and "Murugan. What helps: Asked who" in prompt[0]["content"]
 
 

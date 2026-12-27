@@ -219,6 +219,7 @@ def test_the_page_and_its_files(web):
 
 
 def test_the_switch_needs_the_password(web, monkeypatch):
+    monkeypatch.setattr(config, "SWITCH_PASSWORD", "")
     assert web.get("/switch").status_code == 404
     monkeypatch.setattr(config, "SWITCH_PASSWORD", "short")
     assert web.get("/switch").status_code == 404

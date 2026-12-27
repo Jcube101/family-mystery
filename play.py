@@ -85,6 +85,9 @@ MORE_TO_TELL = (
     "[They want to know if you have more to tell, and you do. Your whole answer is: yes, there is more, ask me about {about}. Put it "
     "in your own words, as something for them to do and not as a question. Don't tell any of it, and don't send them to anyone else.]"
 )
+ASKED_FOR_STORYTELLER = (
+    "[They want to talk to {storyteller}. Say that {storyteller} comes last, once they have found every clue, and name someone to ask until then.]"
+)
 NOTHING_LEFT = "[You have told them everything you know. Then send them to {name}, who knows more.]"
 
 HOST_PROMPT = """You are the warm AI host of a radio mystery called {title}, on the phone with a player.
@@ -231,6 +234,7 @@ class Game:
         self._untold: list[int] = []  # opened, but the reply hasn't been checked yet
         self._tipped: set[int] = set()
         self._helping = False  # the host has been asked for a clue
+        self._wants_storyteller = False
         self._fishing = False  # they asked if there is more, not about anything in particular
         self._dry = 0  # questions in a row that found nothing
         self.script: str | None = None  # this turn's reply, if it is already written
@@ -310,7 +314,8 @@ class Game:
         everyone = [*self.names, self.case["storyteller"]]
         calls = [asked_for(message["content"], everyone, self.spellings) for message in messages[start:]]
         called = next((name for name in reversed(calls) if name), None)
-        if called == self.case["storyteller"]:
+        self._wants_storyteller = called == self.case["storyteller"]
+        if self._wants_storyteller:
             called = HOST  # only a real phone call reaches the storyteller, and the host says so
         self._just_opened = await self._judge(said, before, called)
 
@@ -373,6 +378,8 @@ class Game:
             self.tip = self.case["clues"][i]
 
     def _note(self, latest: str) -> str:
+        if self.speaker == HOST and self._wants_storyteller and self.waiting and not self.script:
+            return ASKED_FOR_STORYTELLER.format(storyteller=self.call(self.case["storyteller"], self.language))
         if self.speaker == HOST or self.script:
             return ""
         if self._only_called(latest):
