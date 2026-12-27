@@ -88,14 +88,16 @@ have worked in English and Tamil. The roadmap lists what still needs trying on a
    theory is right, and sends them to the storyteller. Asked for a clue, the host suggests who to ask about what.
 6. A character remembers only their own part of the conversation. Characters talk plainly: they don't hint at secrets or tease.
    A sound with no words in it, or a lone name of whoever is already talking, gets no answer and interrupts nobody.
-7. A player who asks the wrong person is told who to ask. After two questions that find nothing, a character steers
-   them towards something, and clues open more easily until one is found. After three, the host gives them a question to ask, and that clue then opens more easily. Asking anyone for a clue brings the host.
+   Neither does a passing remark such as "okay, that is good". After a lone name, the character waits a moment in case a question follows.
+7. A player who asks the wrong person is told who to ask. After a question that finds nothing, clues open more
+   easily until one is found. After two, the host gives them a question to ask, and that clue then opens more easily still. Asking anyone for a clue brings the host.
 
 ## The finish (tried out loud in English with an AI player; not by a person or by phone)
 
 1. A clue counts as found once it has been told, so talking over it means asking again.
 2. When the last clue has been told, the host says so and asks what the player thinks happened. The host never says
-   if they are right. After 12 seconds of silence it carries on without a guess.
+   if they are right. After 12 seconds of silence it carries on without a guess,
+   and a guess is over after about 3 seconds of quiet.
 3. In a real family's case, the host then offers the call home, below, or if it can't, tells the player to ring the
    storyteller, and hangs up. The app never tells a real ending.
 4. A made-up case has nobody to ring, so the host says that an AI is playing the storyteller and puts the player

@@ -86,6 +86,8 @@
 
 - **2026-12-27:** After a new player's first try: the page says when it's their turn to speak, and retries by itself if the
   connection drops at the start. Tried with stand-in voices only.
+- **2026-12-27:** Someone outside the build finished a game, on the third try. Then fixed what slowed them down: a shorter opening, tips only
+  from the host, room to finish a guess, and no answer to passing remarks. The new openings are AI-written, and no fluent speaker has checked them.
 - **2026-12-27:** After a person played by voice: ten languages, no Tamil words outside Tamil, a boy's voice for Selvam, plainer talk, and
   noises no longer call Meenakshi. An AI voice played a game out loud in each language, and every one can reach the ending.
 - **2026-12-27:** Reworked the page after a full play: names in the player's language, a train that shows the four family calls,

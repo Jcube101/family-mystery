@@ -34,9 +34,9 @@ OPENS_AFTER_TIP = 0.12  # once the host has given them the question to ask
 HELP = 0.7
 THEORY = 0.8
 
-# How many questions in a row may find nothing before a character points the way, and before the host does.
-NUDGE_AFTER = 2
-TIP_AFTER = 3
+# How many questions in a row may find nothing before the host gives a tip. Characters used to suggest a question
+# themselves, but a player took it for a question to them, and answered it.
+TIP_AFTER = 2
 
 # How much of their own conversation a character is shown. With more, they copy their old lines.
 MEMORY = 8
@@ -66,8 +66,8 @@ Your guess about what happened, which you call a guess: {wrong_theory}
 {speaking}"""
 
 HOLDING_BACK = """You know something else, but they must ask you about it first: {topic}.
-Until they do, don't say what it is, and never say anything that contradicts it.
-If they ask whether you know more or are hiding something, say yes, and that they can ask you: {ask}
+Until they do, don't say what it is. Never say anything that contradicts it, or that you don't know about it.
+If they ask whether you know more or are hiding something, say yes, and offer it as something to ask, starting with "Ask me": {ask}
 """
 # These go beside the caller's words, where the model can't miss them.
 JUST_CALLED = "[They only called your name and asked nothing. Say hello in under six words, and nothing else.]"
@@ -77,7 +77,6 @@ ANSWER = (
 )
 ALREADY_TOLD = "[You have told them this before. Never deny it, but say it again only if they ask about it: {facts}]"
 NOT_MINE = "[You don't know this, but {name} does. Say so in your own way, and tell them to ask {name}.]"
-NUDGE = "[Then tell them plainly one thing they could ask you: {ask}]"
 NOTHING_LEFT = "[You have told them everything you know. Then send them to {name}, who knows more.]"
 
 HOST_PROMPT = """You are the warm AI host of a radio mystery called {title}, on the phone with a player.
@@ -134,6 +133,18 @@ def spot_names(said: str, spellings: dict[str, str]) -> tuple[str, list[str]]:
 RESPECT = r"\s+(?:akka|அக்கா|अक्का)(?![\w\u0900-\u0d7f])"
 # What a breath or a murmur turns into. "Akka" is how Sarvam has heard some.
 MURMUR = re.compile(r"(?:a+h*|h+a*|h+u*m+|m+|u+[hm]+|u+h+u+h+|o+h*|e+h*|huh|e+r+m*|air|akka|அக்கா|அ|ஆ|ம்+|ஹ்?ம்+|अ|आ|अक्का|ह?म्+म?)", re.IGNORECASE)
+
+
+# Something said about an answer, or to someone in the room. It asks for nothing.
+_REACTION = (
+    r"(?:oh|my|god|gosh|wow|okay|ok|alright|right|nice|great|good|cool|interesting|wait|sorry|hmm|ah|thanks|thank you|i see|got it"
+    r"|(?:that is|that's|it is|it's) (?:so |very |really )?(?:good|nice|great|cool|interesting|funny|strange|sad))"
+)
+REACTION = re.compile(rf"{_REACTION}(?: {_REACTION})*", re.IGNORECASE)
+
+
+def is_reaction(heard: str) -> bool:
+    return bool(REACTION.fullmatch(" ".join(re.findall(r"[\w']+", heard.replace("’", "'")))))
 
 
 def is_murmur(heard: str) -> bool:
@@ -312,7 +323,15 @@ class Game:
 
         A lone name of whoever they are already talking to counts too, because there is nothing in it to answer.
         """
-        return is_murmur(heard) or (self._only_called(heard) and asked_for(heard, self.names, self.spellings) == self.who)
+        if is_murmur(heard):
+            return True
+        if self.won:
+            return False  # an "okay" now answers the host
+        return is_reaction(heard) or (self._only_called(heard) and asked_for(heard, self.names, self.spellings) == self.who)
+
+    def only_a_name(self, latest: str) -> bool:
+        """Whether they called someone and haven't asked anything yet."""
+        return self._only_called(latest) and asked_for(latest, self.names, self.spellings) is not None
 
     def _only_called(self, latest: str) -> bool:
         parts = {word: word for name in self.names for word in name.lower().split()}
@@ -345,8 +364,6 @@ class Game:
         mine = [i for i in self.waiting if self.case["clues"][i]["held_by"] == self.speaker]
         if self._knows_instead:
             notes.append(NOT_MINE.format(name=self._knows_instead))
-        elif self._dry >= NUDGE_AFTER and mine:
-            notes.append(NUDGE.format(ask=self.case["clues"][mine[0]].get("ask") or self.case["clues"][mine[0]]["unlock_when"]))
         elif self._dry and not mine and self.waiting:
             notes.append(NOTHING_LEFT.format(name=self.still_know_something[0]))
         return " ".join(notes)

@@ -47,7 +47,7 @@
     {
       "held_by": "Murugan",
       "fact": "Kamala's father was not in the signal cabin at lunch. Another man was on duty, so I left the tiffin with him.",
-      "unlock_when": "Asked who he gave the lunch to, who was in the cabin, or whether her father was there",
+      "unlock_when": "Asked who he gave the lunch to, who was in the cabin, whether her father was there, or why her father didn't eat the lunch",
       "ask": "Who did you give the lunch to?",
       "origin": "invented"
     },
@@ -61,7 +61,7 @@
     {
       "held_by": "Meenakshi",
       "fact": "That morning Kamala's father asked me which bus goes to the big offices in town.",
-      "unlock_when": "Asked where her father was going, if she saw him or spoke to him that morning, or what he asked her",
+      "unlock_when": "Asked where her father was going, if she saw him or spoke to him that morning, what he asked her, or why he didn't eat his lunch",
       "ask": "Did her father speak to you that morning?",
       "origin": "invented"
     },

@@ -31,6 +31,8 @@ from hosts import Host, Spoken
 
 # How long to wait for the player's guess, or for their answer, before carrying on without it.
 GUESS_SECONDS = 12
+# A guess has pauses in it, so wait this long after one before taking it as finished.
+GUESS_PAUSE = 2.5
 
 
 @dataclass
@@ -76,7 +78,7 @@ class Ending(FrameProcessor):
             await self._start_clock()
         elif isinstance(frame, LLMContextFrame) and self._state != "playing":
             if self._state == "guessing":
-                await self._after_guess()
+                await self._start_clock(GUESS_PAUSE)
             elif self._state == "deciding":
                 await self._decide(yes.latest_words(frame.context.get_messages()))
             return
@@ -156,17 +158,17 @@ class Ending(FrameProcessor):
             logger.info("Nobody is talking" if gone_quiet else "Out of time")
             await self._close([hosts.time_up(game, gone_quiet)])
 
-    async def _start_clock(self):
+    async def _start_clock(self, seconds: float | None = None):
         await self._stop_clock()
-        self._clock = self.create_task(self._wait_for_guess())
+        self._clock = self.create_task(self._wait_for_guess(seconds or GUESS_SECONDS))
 
     async def _stop_clock(self):
         clock, self._clock = self._clock, None
         if clock and clock is not asyncio.current_task():
             await self.cancel_task(clock)
 
-    async def _wait_for_guess(self):
-        await asyncio.sleep(GUESS_SECONDS)
+    async def _wait_for_guess(self, seconds: float):
+        await asyncio.sleep(seconds)
         self._clock = None
         if self._state == "guessing":
             await self._after_guess()

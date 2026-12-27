@@ -329,12 +329,24 @@ def test_tamil_words_stay_in_tamil():
 @pytest.mark.parametrize(
     "heard, noise",
     [("Uh.", True), ("Akka.", True), ("Hmm, ah.", True), ("அக்கா.", True), ("Meenakshi Akka.", True), ("Selvam?", False),
-     ("Meenakshi, who came by?", False), ("No.", False), ("Him?", False), ("ஆமா", False), ("हाँ", False)],
+     ("Meenakshi, who came by?", False), ("No.", False), ("Him?", False), ("ஆமா", False), ("हाँ", False),
+     ("Oh my God. Okay.", True), ("Okay, that is good.", True), ("Okay, who came by?", False), ("That is strange, why?", False), ("Yes.", False)],
 )
 def test_noises_are_not_questions(heard, noise):
     g = game()
     g.who = "Meenakshi"
     assert g.is_noise(heard) == noise
+
+
+def test_okay_can_answer_the_host_at_the_end():
+    g = game()
+    g.won = True
+    assert not g.is_noise("Okay.") and g.is_noise("Hmm.")
+
+
+def test_a_name_alone_is_told_from_a_question():
+    g = game()
+    assert g.only_a_name("Selvam.") and not g.only_a_name("Selvam, who came by?") and not g.only_a_name("Okay.")
 
 
 def test_what_the_storyteller_is_called():

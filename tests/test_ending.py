@@ -81,6 +81,25 @@ def test_a_guess_puts_you_through_to_the_stand_in(monkeypatch, one_holder, tmp_p
     assert not fake.prompts  # the clue was already written, and the guess never reaches the AI
 
 
+def test_a_guess_can_have_a_pause_in_it(monkeypatch, one_holder):
+    fake = services()
+    fake.heard.append(("And he sold his watch.", "en-IN"))
+    monkeypatch.setattr(ending, "GUESS_PAUSE", 2)
+
+    async def conversation(caller):
+        await win(caller, fake)
+        await asyncio.sleep(2)
+        await caller.say_something()
+        await asyncio.sleep(1.5)
+        assert not said(fake, "putting you through")
+        await caller.say_something()
+        await asyncio.sleep(1.5)
+        assert not said(fake, "putting you through")
+        await until(lambda: said(fake, "putting you through"), "the hand-over")
+
+    asyncio.run(with_call(monkeypatch, fake, conversation, "/play?code=1210"))
+
+
 def test_a_silent_player_is_put_through_anyway(monkeypatch, one_holder):
     fake = services()
     monkeypatch.setattr(ending, "GUESS_SECONDS", 0.5)
@@ -201,11 +220,10 @@ def test_a_clue_the_player_talked_over_is_not_found(monkeypatch, example):
     assert not g.opened
 
 
-def test_a_stuck_player_is_nudged_then_tipped(monkeypatch, example):
+def test_a_stuck_player_is_tipped(monkeypatch, example):
     g, messages = game(), []
     prism(monkeypatch, "Selvam")
-    assert "[Then tell them plainly" not in ask(g, messages, "Selvam, do you like school?")[-1]["content"]
-    assert "[Then tell them plainly" in ask(g, messages, "And your friends, what about them?")[-1]["content"]
+    ask(g, messages, "Selvam, do you like school?")
     assert not g.tip
     ask(g, messages, "What did you eat for breakfast?")
     assert g.tip["held_by"] == "Selvam"
