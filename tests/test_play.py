@@ -76,7 +76,7 @@ def test_a_clue_waits_for_the_right_question_to_the_right_person(monkeypatch):
     ask(g, messages, "Who took the lunch?")
     assert g.script == fact
     prism(monkeypatch, "Murugan")
-    assert f"say it again only if they ask about it: {fact}" in ask(g, messages, "I see, and then?")[-1]["content"]
+    assert f"don't bring it up otherwise: {fact}" in ask(g, messages, "I see, and then?")[-1]["content"]
 
 
 def test_characters_hear_only_their_own_conversation(monkeypatch):
