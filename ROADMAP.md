@@ -29,7 +29,7 @@
   - [x] a case comes out that is worth playing and doesn't leak (one so far; its first draft leaked and was rewritten)
   - [x] a yes approves the case
   - [ ] the read-back sounds right in Tamil
-- A fluent speaker checks the fixed Tamil and Hindi lines in `hosts.py`
+- A fluent speaker checks the fixed Tamil and Hindi lines in `lines.py`
 - The storyteller can ask for changes
 - Always-on home for the app, off the laptop: moved on 2026-12-26, and a real call worked there
 
@@ -71,7 +71,7 @@
   - [ ] a player finds every clue and hears the ending of 1210
   - [ ] a storyteller's phone rings, a key press connects them, and both can hear each other
   - [ ] a call nobody answers comes back to the player with a kind word
-- A fluent speaker checks the new Tamil and Hindi lines in `hosts.py` and `example/ending.json`
+- A fluent speaker of each of the nine languages checks `lines.py`, `example/words.json` and `example/ending.json`
 - Try it with real callers
 - Demo video
 
@@ -84,6 +84,8 @@
 
 ## Changelog
 
+- **2026-12-27:** After a person played by voice: ten languages, no Tamil words outside Tamil, a boy's voice for Selvam, plainer talk, and
+  noises no longer call Meenakshi. Tested with stand-ins only so far.
 - **2026-12-27:** Reworked the page after a full play: names in the player's language, a train that shows the four family calls,
   its own scrollbars, plainer words, and an up-to-date list of what does the work. The names are AI-written and unchecked by fluent speakers.
 - **2026-12-27:** The new ending is live. After the fixes, four of five games played out loud reached the ending, one of them in Tamil,

@@ -100,7 +100,7 @@ def test_a_real_case_sends_you_to_the_storyteller(monkeypatch, one_holder):
 
     async def conversation(caller):
         await win(caller, fake)
-        await until(lambda: said(fake, "ring Paati now"), "the send-off")
+        await until(lambda: said(fake, "ring Grandma now"), "the send-off")
         await until(lambda: fake.hangups, "the hang-up")
 
     asyncio.run(with_call(monkeypatch, fake, conversation, "/play?code=1210"))
@@ -204,8 +204,8 @@ def test_a_clue_the_player_talked_over_is_not_found(monkeypatch, example):
 def test_a_stuck_player_is_nudged_then_tipped(monkeypatch, example):
     g, messages = game(), []
     prism(monkeypatch, "Selvam")
-    assert "[Then tease them" not in ask(g, messages, "Selvam, do you like school?")[-1]["content"]
-    assert "[Then tease them" in ask(g, messages, "And your friends, what about them?")[-1]["content"]
+    assert "[Then tell them plainly" not in ask(g, messages, "Selvam, do you like school?")[-1]["content"]
+    assert "[Then tell them plainly" in ask(g, messages, "And your friends, what about them?")[-1]["content"]
     assert not g.tip
     ask(g, messages, "What did you eat for breakfast?")
     assert g.tip["held_by"] == "Selvam"
@@ -224,19 +224,19 @@ def test_the_wrong_person_sends_you_to_the_right_one(monkeypatch, example):
 
 def test_a_theory_that_asks_the_right_thing_earns_the_clue(monkeypatch, example):
     g = game()
-    prism(monkeypatch, "Meenakshi Akka", theory=0.9, clue_3=0.8)
+    prism(monkeypatch, "Meenakshi", theory=0.9, clue_3=0.8)
     ask(g, [], "Akka, had he sold his watch?")
-    assert g.speaker == "Meenakshi Akka" and g.opened == [3]
+    assert g.speaker == "Meenakshi" and g.opened == [3]
 
 
 def test_asking_for_a_clue_reaches_the_host_and_then_goes_back(monkeypatch, example):
     g, messages = game(), []
-    prism(monkeypatch, "Meenakshi Akka")
-    ask(g, messages, "Meenakshi Akka.")
+    prism(monkeypatch, "Meenakshi")
+    ask(g, messages, "Meenakshi.")
     prompt = ask(g, messages, "Can you give me a clue?")[0]["content"]
-    assert g.speaker == play.HOST and "talk to Meenakshi Akka" in prompt
+    assert g.speaker == play.HOST and "talk to Meenakshi" in prompt
     ask(g, messages, "Where was he off to?")
-    assert g.speaker == "Meenakshi Akka"
+    assert g.speaker == "Meenakshi"
 
 
 def test_saying_a_name_never_opens_a_clue(monkeypatch, example):
@@ -248,7 +248,7 @@ def test_saying_a_name_never_opens_a_clue(monkeypatch, example):
 
 def test_a_question_that_found_nothing_makes_the_next_one_easier(monkeypatch, example):
     g, messages = game(), []
-    prism(monkeypatch, "Meenakshi Akka", clue_2=0.24)
+    prism(monkeypatch, "Meenakshi", clue_2=0.24)
     ask(g, messages, "Akka, did you see anything strange?")
     assert not g.opened
     ask(g, messages, "Where was her father going?")

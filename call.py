@@ -15,11 +15,14 @@ from pipecat.frames.frames import (
     EndWorkerFrame,
     Frame,
     InputDTMFFrame,
+    InterimTranscriptionFrame,
     LLMContextFrame,
     LLMFullResponseEndFrame,
     LLMFullResponseStartFrame,
     LLMTextFrame,
     OutputTransportMessageUrgentFrame,
+    ProposedUserStartedSpeakingFrame,
+    ProposedUserStoppedSpeakingFrame,
     STTUpdateSettingsFrame,
     TranscriptionFrame,
     TTSAudioRawFrame,
@@ -51,6 +54,7 @@ import cases
 import config
 import home
 import hosts
+import lines
 import play
 import sarvam
 import switch
@@ -59,7 +63,7 @@ from browser import HEAR_RATE, SPEAK_RATE, BrowserSerializer, Captions
 from digits import digits_in
 from ending import Ending, MuteAtTheEnd, Say
 from hosts import Host, Permission
-from languages import language_of, with_language_note
+from languages import code_of, language_of, with_language_note
 
 TwilioOptions = TwilioFrameSerializer.InputParams
 
@@ -133,6 +137,43 @@ class Listener(FrameProcessor):
                 language=details.get("language"),
                 language_confidence=details.get("language_confidence"),
             )
+        await self.push_frame(frame, direction)
+
+
+class Murmurs(FrameProcessor):
+    """Keeps breaths and murmurs out of a game.
+
+    Sarvam reports speech before it has any words. Taken at once, a breath cut the characters off, and was then
+    answered as if it were a question. So a turn begins only once there is a word in it.
+    """
+
+    def __init__(self, host: Host):
+        super().__init__()
+        self._host = host
+        self._start: Frame | None = None  # a turn that has no words yet
+        self._stop: Frame | None = None
+
+    async def process_frame(self, frame: Frame, direction: FrameDirection):
+        await super().process_frame(frame, direction)
+        if not self._host.game or direction != FrameDirection.DOWNSTREAM:
+            pass
+        elif isinstance(frame, ProposedUserStartedSpeakingFrame):
+            self._start, self._stop = frame, None
+            return
+        elif isinstance(frame, ProposedUserStoppedSpeakingFrame) and self._start:
+            self._stop = frame
+            return
+        elif isinstance(frame, TranscriptionFrame | InterimTranscriptionFrame):
+            if self._host.game.is_noise(frame.text):
+                if self._start:
+                    return
+            elif self._start:
+                await self.push_frame(self._start)
+                await self.push_frame(frame)
+                if self._stop:
+                    await self.push_frame(self._stop)
+                self._start = self._stop = None
+                return
         await self.push_frame(frame, direction)
 
 
@@ -219,7 +260,7 @@ class CodeDesk(FrameProcessor):
             await self._listen(frame.context.get_messages()[-1]["content"])
 
     async def _listen(self, text: str):
-        language = str(language_of(text))
+        language = code_of(language_of(text))
         digits = digits_in(text)
         # People pause between digits, so one code can take several turns.
         self._said = digits if len(digits) >= 4 else self._said + digits
@@ -264,7 +305,7 @@ class CodeDesk(FrameProcessor):
             await self.push_frame(EndWorkerFrame())
 
     async def _say(self, line: str, language: str):
-        await self.push_frame(TTSSpeakFrame(hosts.LINES.get(language, hosts.LINES["en-IN"])[line]))
+        await self.push_frame(TTSSpeakFrame(lines.line(language, line)))
 
 
 class MuteOnceClosed(BaseUserMuteStrategy):
@@ -481,6 +522,7 @@ async def converse(
                 VADProcessor(vad_analyzer=SileroVADAnalyzer()),
                 make_ears(host.pause_ms, names),
                 Listener(record),
+                Murmurs(host),
                 turns.user(),
                 *gates,
                 ending,

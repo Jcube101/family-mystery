@@ -62,6 +62,13 @@ Decisions with their reasons, and surprises worth not repeating.
 
 ## Surprises
 
+- **Naming a character for Sarvam to listen for can put the name in a player's mouth.** With the names sent as `keyterms`, a small noise
+  came back as "Meenakshi Akka", and she kept taking over. A turn now starts only once there is a word in it, her name lost its
+  second half, and a lone name of whoever is already talking is ignored.
+- **A "kids" voice may be a man reading to kids.** The boy's voice measured 117 Hz, and a boy of 10 is about 230 to 320. Voices for
+  children are now picked by measured pitch.
+- **Teasing reads as hedging.** Characters were told to hint that they were hiding something. Players found it tiresome.
+
 - **Speech loses the comma after a name.** "Selvam, who gave you the sweet?" came back as "Selvam Who GAVE You The Sweet?", so the
   wrong person answered. A name followed straight away by a question now counts as calling them.
 - **Names we ask Sarvam to listen for can turn up unsaid.** One Tamil question came back with the whole list in front of it,

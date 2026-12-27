@@ -29,6 +29,8 @@ These are Job's calls. Don't change them without asking.
   `/ws` accepts only a stream carrying that pass. Don't add a way around either check. `/talk` and `/browser` do the same for the web page.
 - `call.py`: the Pipecat pipeline for one call.
 - `hosts.py`: the host's words and the plan for each kind of call. Permission lines are fixed, not improvised.
+- `lines.py`: every fixed line, by language. A new language needs lines here, and words in `example/words.json`, `example/ending.json`
+  and `web/names.json`. `GET /lines` offers it to the page as soon as it is in `lines.py`.
 - `cases.py`: writes, checks and approves cases. Only `cases.approve` may open one.
   `sealed.json` holds the ending: never load it into anything that runs a character.
 - `play.py`: the game, with no phone code in it. `Game` must never see `sealed.json`. The only code that

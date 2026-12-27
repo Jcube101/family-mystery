@@ -59,7 +59,7 @@ async def guess_then_answer(caller, fake):
     await win(caller, fake)
     await asyncio.sleep(2)
     await caller.say_something()
-    await until(lambda: said(fake, "Shall I ring Paati"), "the offer")
+    await until(lambda: said(fake, "Shall I ring Grandma"), "the offer")
     await asyncio.sleep(2)
     await caller.say_something()
 
@@ -94,7 +94,7 @@ def test_without_a_yes_nobody_is_rung(monkeypatch, real_case, twilio):
 
     async def conversation(caller):
         await guess_then_answer(caller, fake)
-        await until(lambda: said(fake, "ring Paati now"), "the send-off")
+        await until(lambda: said(fake, "ring Grandma now"), "the send-off")
         await until(lambda: fake.hangups, "the hang-up")
 
     asyncio.run(with_call(monkeypatch, fake, conversation, "/play?code=1210"))
@@ -111,7 +111,7 @@ def test_if_the_call_home_fails_the_player_is_told(monkeypatch, real_case, twili
 
     async def conversation(caller):
         await guess_then_answer(caller, fake)
-        await until(lambda: said(fake, "ring Paati now"), "the send-off")
+        await until(lambda: said(fake, "ring Grandma now"), "the send-off")
         await until(lambda: fake.hangups, "the hang-up")
 
     asyncio.run(with_call(monkeypatch, fake, conversation, "/play?code=1210"))
@@ -124,7 +124,7 @@ def test_a_storyteller_who_has_not_agreed_is_never_offered(monkeypatch, one_hold
 
     async def conversation(caller):
         await win(caller, fake)
-        await until(lambda: said(fake, "ring Paati now"), "the send-off")
+        await until(lambda: said(fake, "ring Grandma now"), "the send-off")
         await until(lambda: fake.hangups, "the hang-up")
 
     asyncio.run(with_call(monkeypatch, fake, conversation, "/play?code=1210"))

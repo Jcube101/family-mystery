@@ -33,6 +33,7 @@ import home
 import hosts
 import switch
 from call import live, run_browser_call, run_call
+from lines import LINES, PERMISSION_LANGUAGES
 
 PASS_SECONDS = 60
 WEB = Path(__file__).parent / "web"
@@ -120,7 +121,7 @@ async def story(request: Request, language: str = "en-IN"):
         return Response(status_code=403)
     if not switch.is_open():
         return turn_away(form)
-    if language not in hosts.LINES:
+    if language not in PERMISSION_LANGUAGES:
         return Response(status_code=404)
     return stream_to(request, form["CallSid"], hosts.story(language))
 
@@ -146,7 +147,7 @@ async def play(request: Request, code: str = "", language: str = "en-IN", step: 
     if not switch.is_open():
         return turn_away(form)
     if step:  # a later point in a call home
-        reply = home.next_step(step, form, request.headers["host"], language) if language in hosts.LINES else None
+        reply = home.next_step(step, form, request.headers["host"], language) if language in LINES else None
         return Response(reply, media_type="application/xml") if reply else Response(status_code=404)
     try:
         host = await hosts.play_case(code, language)
@@ -158,7 +159,7 @@ async def play(request: Request, code: str = "", language: str = "en-IN", step: 
 @app.get("/web/said/{language}/{line}.wav")
 async def said(language: str, line: str):
     """The fixed words of a call home, for Twilio to play. They name nobody."""
-    if language not in hosts.LINES or line not in home.LINES:
+    if language not in LINES or line not in home.LINES:
         return Response(status_code=404)
     try:
         return Response(await home.said(line, language), media_type="audio/wav")
@@ -212,7 +213,7 @@ async def lines():
     """What the page may offer right now."""
     is_open = switch.is_open()
     number = config.TWILIO_NUMBER if is_open and config.SHOW_NUMBER else ""
-    status = {"open": is_open, "browser": is_open and case_is_ready(), "number": number}
+    status = {"open": is_open, "browser": is_open and case_is_ready(), "number": number, "languages": list(LINES)}
     return JSONResponse(status, headers={"Cache-Control": "no-store"})
 
 
@@ -226,7 +227,7 @@ def from_our_page(headers) -> bool:
 @app.post("/talk")
 async def talk(request: Request, language: str = "en-IN"):
     """Give the page a pass for one call."""
-    if not from_our_page(request.headers) or language not in hosts.LINES:
+    if not from_our_page(request.headers) or language not in LINES:
         return Response(status_code=403)
     if not switch.is_open() or not case_is_ready():
         return JSONResponse({"problem": "closed"}, status_code=503)

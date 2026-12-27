@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -9,10 +10,13 @@ import pytest
 
 import cases
 import config
+import hosts
+import lines
 import play
 import sarvam
+from languages import language_of
 
-NAMES = ["Murugan", "Meenakshi Akka", "Selvam"]
+NAMES = ["Murugan", "Meenakshi", "Selvam"]
 SEALED = json.loads((Path(play.__file__).parent / "example/sealed.json").read_text(encoding="utf-8"))
 
 
@@ -34,6 +38,11 @@ def prism(monkeypatch, who=play.HOST, **odds):
 
 def game():
     return play.Game(cases.load("1210"), {"voices": dict(zip(NAMES, "abc"))}, "")
+
+
+def without_words():
+    """The example case as if nobody had written its words in each language, like a real family's."""
+    (cases.CASES_DIR / "1210" / "words.json").unlink()
 
 
 def ask(g, messages, said, reply="Hm.", told=True):
@@ -85,7 +94,7 @@ def test_characters_hear_only_their_own_conversation(monkeypatch):
 def test_the_host_takes_a_theory_and_then_steps_back(monkeypatch):
     g, messages = game(), []
     prism(monkeypatch, "Murugan", theory=0.95)
-    assert "ring Paati" in ask(g, messages, "He sold the watch, didn't he?")[0]["content"]
+    assert "ring Grandma" in ask(g, messages, "He sold the watch, didn't he?")[0]["content"]
     assert g.voice == config.TTS_VOICE
     assert g.who == "Murugan"
 
@@ -100,7 +109,7 @@ def test_nothing_changes_if_prism_fails(monkeypatch):
     ask(g, [], "What was in it?")
     assert g.speaker == "Selvam" and not g.opened
     # And a line that can't be checked isn't spoken.
-    assert asyncio.run(g.safe("அது ஒரு letter.")) == play.SAFE_LINES["ta-IN"].format(storyteller="Paati")
+    assert asyncio.run(g.safe("அது ஒரு letter.")) == lines.line("ta-IN", "safe").format(storyteller="பாட்டி")
 
 
 def test_casting_gives_everyone_a_different_voice(monkeypatch):
@@ -112,6 +121,7 @@ def test_casting_gives_everyone_a_different_voice(monkeypatch):
 
     monkeypatch.setattr(sarvam, "decide", all_children)
     monkeypatch.setattr(sarvam, "transliterate", spell)
+    without_words()
     stage = asyncio.run(play.prepare("1210", "en-IN"))
     assert len(set(stage["voices"].values())) == 3
     assert stage["spellings"]["selvam-ta-IN"] == "selvam"
@@ -119,7 +129,8 @@ def test_casting_gives_everyone_a_different_voice(monkeypatch):
 
 
 def test_only_approved_cases_play():
-    stage = {"voices": {}, "scenes": {"en-IN": "Hi"}, "spellings": {}}
+    without_words()
+    stage = {"voices": dict.fromkeys(NAMES, "v"), "scenes": {"en-IN": "Hi"}, "spellings": {}}
     cases.write_json(cases.CASES_DIR / "1210" / "stage.json", stage)
     assert asyncio.run(play.begin("1210", "en-IN", ""))[1] == "Hi"
     cases.save("1210", {**cases.load("1210"), "status": "draft"})
@@ -138,21 +149,22 @@ def test_only_approved_cases_play():
         ("Joe, what happened?", "Joe"),
         ("Hello Joe, how are you?", "Joe"),
         ("Joe-கிட்ட பேசணும்.", "Joe"),
-        ("Akka, who came by?", "Meenakshi Akka"),
+        ("Akka, who came by?", None),
+        ("Meenakshi Akka, who came by?", "Meenakshi"),
         ("Joe Who GAVE You That?", "Joe"),
-        ("Akka did you see anything?", "Meenakshi Akka"),
+        ("Meenakshi did you see anything?", "Meenakshi"),
         ("Joe was there, right?", None),
         ("What did you tell Joe?", None),
         ("Did you talk to Joe?", None),
         ("Joey was there?", None),
         ("Profesor", "Professor"),
-        ("Joe. Meenakshi akka.", "Meenakshi Akka"),
+        ("Joe. Meenakshi akka.", "Meenakshi"),
         ("Naan Joe kitta pesanum.", "Joe"),
         ("Who are you?", None),
     ],
 )
 def test_calling_someone(said, expected):
-    assert play.asked_for(said, ["Joe", "Professor", "Meenakshi Akka"]) == expected
+    assert play.asked_for(said, ["Joe", "Professor", "Meenakshi"]) == expected
 
 
 def test_asking_for_someone_beats_prism(monkeypatch):
@@ -165,8 +177,8 @@ def test_asking_for_someone_beats_prism(monkeypatch):
 
 def test_the_second_name_called_wins(monkeypatch):
     g = game()
-    prism(monkeypatch, "Meenakshi Akka")
-    messages = [{"role": "user", "content": "Meenakshi Akka"}]
+    prism(monkeypatch, "Meenakshi")
+    messages = [{"role": "user", "content": "Meenakshi"}]
     prompt = ask(g, messages, "Selvam.")
     assert g.speaker == "Selvam" and "only called your name" in prompt[-1]["content"]
 
@@ -175,7 +187,7 @@ def test_asking_for_the_storyteller_reaches_the_host(monkeypatch):
     g = game()
     g.who = "Murugan"
     prism(monkeypatch, "Murugan")
-    prompt = ask(g, [], "I'd love to talk to Paati.")
+    prompt = ask(g, [], "I'd love to talk to Grandma.")
     assert g.speaker == play.HOST and "Murugan. What helps: Asked who" in prompt[0]["content"]
 
 
@@ -197,19 +209,19 @@ def test_a_clue_is_told_as_the_case_has_it(monkeypatch):
     monkeypatch.setattr(sarvam, "translate", translate)
     prism(monkeypatch, "Selvam", clue_5=0.9)
 
-    def told(question, checked=True):
+    def told(question):
         g = game()
-        if not checked:
-            del g.case["clues"][5]["translations"]
         ask(g, [], question, told=False)
         line = asyncio.run(g.safe("Nothing. It was empty."))
         assert g.opened == [5] and len(g.found) == 1
         return line
 
-    clue = game().case["clues"][5]
+    clue, words = game().case["clues"][5], cases.words("1210")
     assert told("Selvam, what was in the carrier?") == clue["fact"]
-    assert told("செல்வம், carrier-ல என்ன இருந்துச்சு?") == clue["translations"]["ta-IN"]["fact"]
-    assert told("செல்வம், carrier-ல என்ன இருந்துச்சு?", checked=False) == f"ta-IN: {clue['fact']}"
+    assert told("செல்வம், carrier-ல என்ன இருந்துச்சு?") == words["ta-IN"]["clues"][5]["fact"]
+    assert told("ସେଲଭମ, ଟିଫିନ୍ ଭିତରେ କଣ ଥିଲା?") == words["od-IN"]["clues"][5]["fact"]
+    without_words()
+    assert told("Selvam, carrier-ல என்ன இருந்துச்சு?") == f"ta-IN: {clue['fact']}"
 
 
 def test_a_clue_the_host_gave_away_opens_easily(monkeypatch):
@@ -225,11 +237,11 @@ def test_a_clue_the_host_gave_away_opens_easily(monkeypatch):
 @pytest.mark.parametrize(
     "heard, meant",
     [
-        ("Meenakshi Akka, Selvam, Paati, Lemon sweets உனக்கு யார் குடுத்தாங்க?", "Lemon sweets உனக்கு யார் குடுத்தாங்க?"),
-        ("Murugan, Meenakshi Akka, Selvam, Paati. Who was there?", "Who was there?"),
+        ("Meenakshi, Selvam, Paati, Lemon sweets உனக்கு யார் குடுத்தாங்க?", "Lemon sweets உனக்கு யார் குடுத்தாங்க?"),
+        ("Murugan, Meenakshi, Selvam, Paati. Who was there?", "Who was there?"),
         ("Selvam, Paati told me about the sweet.", "Selvam, Paati told me about the sweet."),
         ("Selvam, who gave you the sweet?", "Selvam, who gave you the sweet?"),
-        ("Meenakshi Akka, Selvam, Paati", "Meenakshi Akka, Selvam, Paati"),
+        ("Meenakshi, Selvam, Paati", "Meenakshi, Selvam, Paati"),
     ],
 )
 def test_names_nobody_said_are_dropped(heard, meant):
@@ -270,7 +282,7 @@ def test_a_theory_in_plain_words_reaches_the_host(monkeypatch, said, speaker):
     ("said", "expected"),
     [
         ("செல்வம்கிட்ட பேசணும்.", "Selvam"),
-        ("மீனாட்சி அக்கா, அப்பா என்ன கேட்டார்?", "Meenakshi Akka"),
+        ("மீனாட்சி அக்கா, அப்பா என்ன கேட்டார்?", "Meenakshi"),
         ("சரி, செல்வத்தை பார்த்தீங்களா?", None),
     ],
 )
@@ -284,7 +296,8 @@ def test_a_game_starts_without_the_other_spellings(monkeypatch):
         raise TimeoutError
 
     monkeypatch.setattr(sarvam, "transliterate", broken)
-    cases.write_json(cases.CASES_DIR / "1210" / "stage.json", {"voices": {}, "scenes": {"en-IN": "Hi"}})
+    without_words()
+    cases.write_json(cases.CASES_DIR / "1210" / "stage.json", {"voices": dict.fromkeys(NAMES, "v"), "scenes": {"en-IN": "Hi"}})
     assert "spellings" not in asyncio.run(play.prepare("1210", "en-IN"))
 
 
@@ -292,3 +305,39 @@ def test_a_misheard_name_reaches_the_character_spelt_right(monkeypatch):
     g = game()
     prism(monkeypatch, "Murugan")
     assert ask(g, [], "Moragan.")[-1]["content"].startswith("Murugan\n")
+
+
+def test_every_language_has_every_word():
+    """The names must match the ones on the page."""
+    words = cases.words("1210")
+    page = json.loads((Path(play.__file__).parent / "web/names.json").read_text(encoding="utf-8"))
+    endings = json.loads((cases.CASES_DIR / "1210" / "ending.json").read_text(encoding="utf-8"))
+    assert set(words) == set(lines.LINES) == set(endings) and len(words) == 10
+    for language, said in words.items():
+        assert len(said["clues"]) == 6 and all(clue["fact"] and clue["ask"] for clue in said["clues"])
+        shown = page[language]
+        assert said["storyteller"] == shown["Paati"]
+        assert said["names"] == {name: shown[name] for name in NAMES}
+        assert language_of(said["opening"]) == language_of(endings[language])
+
+
+def test_tamil_words_stay_in_tamil():
+    everything = json.dumps([cases.words("1210")["en-IN"], cases.stand_in("1210", "en-IN")[0], lines.LINES["en-IN"]])
+    assert not re.search(r"kanna|paati|akka|appa\b", everything, re.IGNORECASE)
+
+
+@pytest.mark.parametrize(
+    "heard, noise",
+    [("Uh.", True), ("Akka.", True), ("Hmm, ah.", True), ("அக்கா.", True), ("Meenakshi Akka.", True), ("Selvam?", False),
+     ("Meenakshi, who came by?", False), ("No.", False), ("Him?", False), ("ஆமா", False), ("हाँ", False)],
+)
+def test_noises_are_not_questions(heard, noise):
+    g = game()
+    g.who = "Meenakshi"
+    assert g.is_noise(heard) == noise
+
+
+def test_what_the_storyteller_is_called():
+    g = game()
+    g.language = "hi-IN"
+    assert "दादी" in "".join(line.text for line in hosts.farewell(g)) and "Paati" not in hosts.offer_to_ring(g).text

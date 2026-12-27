@@ -11,6 +11,10 @@ Built for the Sarvam Year-End Hackathon, in the Call Family More track.
 **Working:** a real phone call with an AI host in a Sarvam voice, in English and Tamil. It stops when
 you talk over it, and typically replies in about 1.2 seconds.
 
+**Working:** the fictional case, played by voice on the web page, up to its ending. It can be played in ten languages: English, Tamil,
+Hindi, Bengali, Telugu, Kannada, Malayalam, Gujarati, Punjabi and Odia. The words in all but English are AI-written and unchecked by
+fluent speakers.
+
 **Being improved:** Tamil and mixed speech are sometimes misheard.
 
 **Working:** the app turned a real call's transcript into a case, and its storyteller approved it by phone.
@@ -18,8 +22,7 @@ you talk over it, and typically replies in about 1.2 seconds.
 **Built, not tried on a real call yet:** the story call itself, and playing a case: three characters, each
 with their own voice, who open up when asked the right question.
 
-**New, not yet played through by a person:** a web page where anyone can play the fictional case from their
-browser, and a switch that opens and closes every line.
+**Working:** a switch that opens and closes every line.
 
 ## How a call works
 
@@ -38,6 +41,7 @@ If you talk over the AI, it stops and listens.
 | `server.py` | Answers Twilio. Refuses anything Twilio didn't sign. |
 | `call.py` | One conversation, from hearing to speaking. Holds the gate that waits for a yes. |
 | `hosts.py` | What the host says on a chat, a story call and an approval call |
+| `lines.py` | Every fixed line, in ten languages |
 | `cases.py` | Turns a story into a case, with its ending in a separate file |
 | `play.py` | The characters: who answers, what they know, and which clues are open |
 | `ending.py` | How a game finishes, and the host's tips when a player is stuck |

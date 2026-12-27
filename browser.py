@@ -62,7 +62,7 @@ class Captions(FrameProcessor):
                 "type": "line",
                 "who": speaker,
                 "text": frame.text.strip(),
-                "clues": [{"from": clue["held_by"], "fact": clue["fact"]} for clue in (game.found if game else [])],
+                "clues": [{"from": clue["held_by"], "fact": game.told(clue)} for clue in (game.found if game else [])],
                 "left": game.still_know_something if game else [],
             }
             await self.push_frame(OutputTransportMessageUrgentFrame(message=message))

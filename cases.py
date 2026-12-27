@@ -22,7 +22,7 @@ from loguru import logger
 from pydantic import BaseModel, ConfigDict, Field
 
 import sarvam
-from languages import language_of
+from languages import code_of, language_of
 
 CASES_DIR = Path(__file__).parent / "cases"
 
@@ -106,7 +106,7 @@ def language_from(story: list[dict]) -> str:
     said = Counter()
     for line in story:
         if line["who"] == "caller":
-            said[str(language_of(line["text"]))] += len(line["text"])
+            said[code_of(language_of(line["text"]))] += len(line["text"])
     return said.most_common(1)[0][0]
 
 
@@ -204,6 +204,15 @@ def load(code: str) -> dict:
     if not path.exists():
         raise KeyError(code)
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def words(code: str) -> dict[str, dict]:
+    """A case's own words in each language, if somebody wrote them: the opening, the names and the clues.
+
+    Only the example case has these, in words.json. Machine translation changed one of its clues.
+    """
+    path = CASES_DIR / code / "words.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
 
 async def spoils(code: str, line: str) -> bool:

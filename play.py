@@ -19,8 +19,9 @@ from loguru import logger
 
 import cases
 import config
+import lines
 import sarvam
-from languages import language_of, language_to_follow, with_language_note
+from languages import code_of, language_of, language_to_follow, with_language_note
 
 HOST = "host"
 
@@ -53,7 +54,9 @@ What you believe happened, though you never saw it and have no proof: {wrong_the
 {holding_back}
 - Answer the question they asked, in one or two short sentences, the way {name} would talk.
 - Don't recite your memories. Use one only when it answers the question.
-- You know only what is written here. If it doesn't answer them, say so in a few words, with your own personality. Never make up a fact, a name or a place, and never contradict what you said before.
+- You know only what is written here. If it doesn't answer them, say "I don't know" in a few words. Never make up a fact, a name or a place, and never contradict what you said before.
+- Talk plainly. Don't hint, tease, or say that you have a secret, can't tell them or are holding something back.
+- Use only words that people who speak their language know. Never put Tamil words such as "kanna", "akka" or "appa" into English or another language.
 - Don't end with "I don't remember anything else" or "Is there something else?". Just stop.
 - If they say "my dad" or "my father", they mean the father in the story.
 - You don't know the real ending. If they offer an explanation, don't say if it's right or wrong.
@@ -61,8 +64,8 @@ What you believe happened, though you never saw it and have no proof: {wrong_the
 - If asked whether you are an AI, say yes, you are an AI playing a part.
 {speaking}"""
 
-HOLDING_BACK = """There is something you haven't told them. It comes out only if this happens: {topic}.
-Now and then, tease them towards asking about it. Never say what it is, and never deny it.
+HOLDING_BACK = """You know something else, but they must ask you about it first: {topic}.
+Until they do, don't say what it is, and never say anything that contradicts it.
 """
 # These go beside the caller's words, where the model can't miss them.
 JUST_CALLED = "[They only called your name and asked nothing. Say hello in under six words, and nothing else.]"
@@ -72,7 +75,7 @@ ANSWER = (
 )
 ALREADY_TOLD = "[You have told them this before. Never deny it, but say it again only if they ask about it: {facts}]"
 NOT_MINE = "[You don't know this, but {name} does. Say so in your own way, and tell them to ask {name}.]"
-NUDGE = "[Then tease them: there is something you haven't told them. Steer them towards this, without saying what it is: {topic}]"
+NUDGE = "[Then tell them plainly one thing they could ask you: {ask}]"
 NOTHING_LEFT = "[You have told them everything you know. Then send them to {name}, who knows more.]"
 
 HOST_PROMPT = """You are the warm AI host of a radio mystery called {title}, on the phone with a player.
@@ -87,13 +90,6 @@ They can question {names}. They say a name to switch.
 - If they are stuck or want a clue, give this hint in your own words: {hint}
 - Never add facts about the story.
 {speaking}"""
-
-SAFE_LINES = {
-    "en-IN": "That's not for me to say. You'd have to ask {storyteller}.",
-    "ta-IN": "அதை நான் சொல்லக் கூடாது. {storyteller} கிட்ட தான் கேக்கணும்.",
-    "hi-IN": "यह मैं नहीं बता सकता। यह तो {storyteller} से ही पूछना होगा।",
-}
-
 
 ASKS_FOR_HELP = re.compile(r"\b(clues?|hints?|stuck)\b", re.IGNORECASE)
 THEORISES = re.compile(r"\bi (think|bet|guess|reckon)\b|\bmy (guess|theory)\b|நினைக்கிறேன்|मुझे लगता|मेरे ख़याल", re.IGNORECASE)
@@ -135,6 +131,17 @@ def without_echo(said: str, names: list[str]) -> str:
     return re.sub(rf"^\W*(?:{'|'.join(listed)})\b[\s,.]*(?=\w)", "", said, flags=re.IGNORECASE) if listed else said
 
 
+# "Elder sister", which people may add to a woman's name.
+RESPECT = r"\s+(?:akka|அக்கா|अक्का)(?![\w\u0900-\u0d7f])"
+# What a breath or a murmur turns into. "Akka" is how Sarvam has heard some.
+MURMUR = re.compile(r"(?:a+h*|h+a*|h+u*m+|m+|u+[hm]+|u+h+u+h+|o+h*|e+h*|huh|akka|அக்கா|அ|ஆ|ம்+|ஹ்?ம்+|अ|आ|अक्का|ह?म्+म?)", re.IGNORECASE)
+
+
+def is_murmur(heard: str) -> bool:
+    """Whether what was heard has no words in it."""
+    return all(MURMUR.fullmatch(word) for word in re.findall(r"[\w\u0900-\u0d7f]+", heard))
+
+
 def asked_for(said: str, names: list[str], spellings: dict[str, str] | None = None) -> str | None:
     """The person someone plainly calls or asks to talk to, or None if it isn't plain.
 
@@ -142,6 +149,8 @@ def asked_for(said: str, names: list[str], spellings: dict[str, str] | None = No
     `spellings` leads from other ways to write a word of a name to the usual one.
     """
     owner = {word: name for name in names for word in name.lower().split()}
+    if "akka" not in owner:
+        said = re.sub(RESPECT, "", said, flags=re.IGNORECASE)
     said, words = spot_names(said, {**(spellings or {}), **{word: word for word in owner}})
     called = [owner[word] for word in words if word in owner]
     if not called:
@@ -151,7 +160,7 @@ def asked_for(said: str, names: list[str], spellings: dict[str, str] | None = No
 
     text = " ".join(words)
     for name in dict.fromkeys(called):
-        # "Akka, ..." should find Meenakshi Akka, so any one word of the name will do.
+        # Any one word of a longer name will do.
         either = f"(?:{'|'.join(re.escape(word) for word in [name.lower(), *name.lower().split()])})"
         plain = (
             rf"(?:hello|hi|hey) (?:the )?{either}\b.*",
@@ -171,8 +180,9 @@ class Game:
 
     def __init__(self, case: dict, stage: dict, speaking: str, language: str = "en-IN"):
         self.case, self.speaking = case, speaking
+        self.words = cases.words(case["code"])
         self.voices = stage["voices"]
-        self.spellings = stage.get("spellings", {})
+        self.spellings = {**stage.get("spellings", {}), **self._names_in_every_script()}
         self.who = HOST  # who the caller is talking to
         self.speaker = HOST  # who answers this turn
         self.opened: list[int] = []
@@ -188,6 +198,37 @@ class Game:
         self._knows_instead: str | None = None  # someone else who could answer this question
         self._turns: list[tuple[int, str]] = []  # where each turn starts, and who answers it
 
+    def _names_in_every_script(self) -> dict[str, str]:
+        spellings = {}
+        for language in self.words.values():
+            for key, name in [*language["names"].items(), (self.case["storyteller"], language["storyteller"])]:
+                spellings[name.lower()] = key.lower()
+        return spellings
+
+    def call(self, name: str, language: str) -> str:
+        """What a character or the storyteller is called in a language."""
+        words = self.words.get(language)
+        if not words:
+            return name
+        return words["storyteller"] if name == self.case["storyteller"] else words["names"].get(name, name)
+
+    async def say_clue(self, clue: dict, part: str, language: str) -> str:
+        """A clue's `fact` or `ask` in a language."""
+        if words := self.words.get(language):
+            return words["clues"][self.case["clues"].index(clue)][part]
+        if language == "en-IN":
+            return clue[part]
+        try:
+            return await sarvam.translate(clue[part], language)
+        except Exception as error:
+            logger.warning(f"Couldn't translate part of a clue, so saying it in English: {error!r}")
+            return clue[part]
+
+    def told(self, clue: dict) -> str:
+        """A clue that has been found, for the page, in the language of the game."""
+        words = self.words.get(self.language)
+        return words["clues"][self.case["clues"].index(clue)]["fact"] if words else clue["fact"]
+
     @property
     def voice(self) -> str:
         return self.voices.get(self.speaker, config.TTS_VOICE)
@@ -198,8 +239,8 @@ class Game:
 
     @property
     def keyterms(self) -> list[str]:
-        """Names for Sarvam to listen out for."""
-        return [*self.names, self.case["storyteller"]]
+        """Names for Sarvam to listen out for. It doesn't need the storyteller's, which is an everyday word."""
+        return self.names
 
     @property
     def found(self) -> list[dict]:
@@ -246,7 +287,7 @@ class Game:
         self._turns = [turn for turn in self._turns if turn[0] < start] + [(start, self.speaker)]
         prompt = self._host() if self.speaker == HOST else self._character()
         spoken = [message["content"] for message in messages if message["role"] == "user"]
-        self.script = await self._scripted(str(language_to_follow(spoken) or "en-IN"))
+        self.script = await self._scripted(code_of(language_to_follow(spoken) or "en-IN"))
         heard = self._heard(messages)[-MEMORY:]
         self._count_dry(messages[-1]["content"])
         if note := self._note(messages[-1]["content"]):
@@ -263,7 +304,7 @@ class Game:
         dodged it, or added things that weren't true. The case was checked for leaks when it was made.
         """
         if self._just_opened:
-            return " ".join([await in_language(self.case["clues"][i], "fact", language) for i in self._just_opened])
+            return " ".join([await self.say_clue(self.case["clues"][i], "fact", language) for i in self._just_opened])
         if self.speaker == HOST and self._helping and (i := self._next_clue()) is not None:
             import hosts  # it needs this module too
 
@@ -271,9 +312,17 @@ class Game:
             return await hosts.tip(self, self.case["clues"][i])
         return None
 
+    def is_noise(self, heard: str) -> bool:
+        """Whether to act as if nothing was said.
+
+        A lone name of whoever they are already talking to counts too: Sarvam knows the names to listen for, and
+        has written one down for a breath.
+        """
+        return is_murmur(heard) or (self._only_called(heard) and asked_for(heard, self.names, self.spellings) == self.who)
+
     def _only_called(self, latest: str) -> bool:
         parts = {word: word for name in self.names for word in name.lower().split()}
-        _, words = spot_names(latest, {**self.spellings, **parts})
+        _, words = spot_names(re.sub(RESPECT, "", latest, flags=re.IGNORECASE), {**self.spellings, **parts})
         return all(word in parts or word in FILLERS for word in words)
 
     def _count_dry(self, latest: str) -> None:
@@ -303,7 +352,7 @@ class Game:
         if self._knows_instead:
             notes.append(NOT_MINE.format(name=self._knows_instead))
         elif self._dry >= NUDGE_AFTER and mine:
-            notes.append(NUDGE.format(topic=self.case["clues"][mine[0]]["unlock_when"]))
+            notes.append(NUDGE.format(ask=self.case["clues"][mine[0]].get("ask") or self.case["clues"][mine[0]]["unlock_when"]))
         elif self._dry and not mine and self.waiting:
             notes.append(NOTHING_LEFT.format(name=self.still_know_something[0]))
         return " ".join(notes)
@@ -390,8 +439,9 @@ class Game:
             if self._helping:
                 self._tipped.add(i)
             hint = f"talk to {clue['held_by']}. What helps: {clue['unlock_when']}"
+        case = {**self.case, "storyteller": self.call(self.case["storyteller"], self.language)}
         return HOST_PROMPT.format(
-            **self.case, names=", ".join(self.names), hint=hint, speaking=self.speaking
+            **case, names=", ".join(self.names), hint=hint, speaking=self.speaking
         )
 
     def _character(self) -> str:
@@ -412,7 +462,7 @@ class Game:
         """The line itself, or a harmless one if it would spoil the ending."""
         spoken = await self._checked(line)
         self._untold = []
-        self.language = str(language_of(spoken))
+        self.language = code_of(language_of(spoken))
         self.won = not self.waiting
         if self.won:
             self.tip = None
@@ -425,21 +475,8 @@ class Game:
         if not await cases.spoils(self.case["code"], line):
             return line
         logger.warning(f"Held back a line from {self.speaker}")
-        safe = SAFE_LINES.get(str(language_of(line)), SAFE_LINES["en-IN"])
-        return safe.format(storyteller=self.case["storyteller"])
-
-
-async def in_language(clue: dict, part: str, language: str) -> str:
-    """A clue's `fact` or `ask`. The example case has its own Tamil and Hindi, because machine translation changed one clue."""
-    if language == "en-IN":
-        return clue[part]
-    if written := clue.get("translations", {}).get(language):
-        return written[part]
-    try:
-        return await sarvam.translate(clue[part], language)
-    except Exception as error:
-        logger.warning(f"Couldn't translate part of a clue, so saying it in English: {error!r}")
-        return clue[part]
+        language = code_of(language_of(line))
+        return lines.line(language, "safe").format(storyteller=self.call(self.case["storyteller"], language))
 
 
 def shorten(line: str) -> str:
@@ -490,15 +527,18 @@ async def prepare(code: str, language: str) -> dict:
     path = cases.CASES_DIR / code / "stage.json"
     stage = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     stage.setdefault("scenes", {})
-    if "voices" not in stage:
+    if {c["name"] for c in case["characters"]} - set(stage.get("voices", {})):
         stage["voices"] = await cast(case)
-    if "spellings" not in stage:
+    words = cases.words(code)
+    if "spellings" not in stage and not words:
         try:
             names = [*(c["name"] for c in case["characters"]), case["storyteller"]]
             stage["spellings"] = await other_spellings(names)
         except Exception as error:
             logger.warning(f"No Tamil and Hindi spellings this time, so Prism will spot those names: {error!r}")
-    if language not in stage["scenes"]:
+    if language in words:
+        stage["scenes"][language] = words[language]["opening"]
+    elif language not in stage["scenes"]:
         text = opening(case)
         stage["scenes"][language] = text if language == "en-IN" else await sarvam.translate(text, language)
     cases.write_json(path, stage)

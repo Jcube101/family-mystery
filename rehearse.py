@@ -21,7 +21,7 @@ import aiohttp
 import config
 import sarvam
 from browser import HEAR_RATE, SPEAK_RATE
-from languages import language_of
+from languages import code_of, language_of
 
 TICK = 0.04
 # Speech counts as over once no sound has come for this long.
@@ -80,7 +80,7 @@ class Player:
 
 
 async def question(text: str) -> bytes:
-    with wave.open(io.BytesIO(await sarvam.speak(text, str(language_of(text)), HEAR_RATE))) as clip:
+    with wave.open(io.BytesIO(await sarvam.speak(text, code_of(language_of(text)), HEAR_RATE))) as clip:
         return clip.readframes(clip.getnframes())
 
 

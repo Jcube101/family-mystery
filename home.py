@@ -14,8 +14,8 @@ from twilio.twiml.voice_response import Dial, Gather, VoiceResponse
 
 import cases
 import config
-import hosts
 import sarvam
+from lines import line as line_in
 
 SAID_DIR = Path(__file__).parent / "calls" / "said"
 LINES = ("home_hello", "home_missed")
@@ -78,7 +78,7 @@ def next_step(step: str, form: dict, address: str, language: str) -> str | None:
 
 async def said(line: str, language: str) -> bytes:
     """One of our fixed lines in the host's voice. Made once, then kept."""
-    text = hosts.LINES[language][line]
+    text = line_in(language, line)
     name = hashlib.sha256(f"{config.TTS_MODEL} {config.TTS_VOICE} {text}".encode()).hexdigest()[:16]
     path = SAID_DIR / f"{name}.wav"
     if not path.exists():

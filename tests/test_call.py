@@ -488,7 +488,7 @@ def test_a_leaky_case_cannot_be_read_out():
 def test_playing_a_case(monkeypatch):
     """A question opens a clue in the character's own voice, and a spoiler is swapped out."""
     shutil.copytree(Path(play.__file__).parent / "example", cases.CASES_DIR / "1210")
-    names = ["Murugan", "Meenakshi Akka", "Selvam"]
+    names = ["Murugan", "Meenakshi", "Selvam"]
     stage = {"voices": dict(zip(names, ["v1", "v2", "v3"])), "scenes": {"en-IN": "A mystery."}, "spellings": {}}
     cases.write_json(cases.CASES_DIR / "1210" / "stage.json", stage)
 
@@ -517,16 +517,16 @@ def test_playing_a_case(monkeypatch):
             await asyncio.sleep(1.5)
 
     asyncio.run(with_call(monkeypatch, services, conversation, "/play?code=1210"))
-    assert json.loads(services.stt_query["keyterms"]) == [*names, "Paati"]
+    assert json.loads(services.stt_query["keyterms"]) == names
     assert len(services.prompts) == 1  # a clue is already written, so the AI is asked only for the second reply
     assert services.voices[0] == config.TTS_VOICE and set(services.voices[1:]) == {"v1"}
     spoken = " ".join(text for _, text in services.said)
-    assert "Another man was on duty" in spoken and "ask Paati" in spoken and "college" not in spoken
+    assert "Another man was on duty" in spoken and "Only Grandma does" in spoken and "college" not in spoken
 
 
 def add_example():
     shutil.copytree(Path(play.__file__).parent / "example", cases.CASES_DIR / "1210")
-    stage = {"voices": {"Murugan": "v1"}, "scenes": {"en-IN": "The curtain rises."}, "spellings": {}}
+    stage = {"voices": {"Murugan": "v1", "Meenakshi": "v2", "Selvam": "v3"}, "scenes": {"en-IN": "The curtain rises."}, "spellings": {}}
     cases.write_json(cases.CASES_DIR / "1210" / "stage.json", stage)
 
 
@@ -560,7 +560,7 @@ def test_ringing_in_with_a_code(monkeypatch, keyed):
             await until(lambda: "Go on." in services.said[-1][1], "a nudge")
             await asyncio.sleep(1)
             await caller.say_something()
-        await until(lambda: "curtain" in services.said[-1][1], "the scene")
+        await until(lambda: "Tiffin" in services.said[-1][1], "the scene")
         await asyncio.sleep(1.5)
         await caller.say_something()
         await until(lambda: services.voices[-1] == "v1", "a character to answer")
@@ -591,3 +591,24 @@ def test_three_wrong_codes_end_the_call(monkeypatch):
     asyncio.run(with_call(monkeypatch, services, conversation, "/voice"))
     assert "Goodbye" in " ".join(text for _, text in services.said)
     assert not services.prompts
+
+
+def test_a_murmur_gets_no_answer(monkeypatch):
+    add_example()
+    fake = FakeServices(
+        heard=[("Uh.", "en-IN"), ("Murugan, were you scared?", "en-IN")],
+        replies=["Me? Never."],
+        decisions=lambda body: nobody_new(body),
+    )
+
+    async def conversation(caller):
+        await until(lambda: caller.audio >= 10, "the opening")
+        await asyncio.sleep(1.5)
+        await caller.say_something()
+        await asyncio.sleep(2)
+        assert len(fake.said) == 1
+        await caller.say_something()
+        await until(lambda: any("Never" in text for _, text in fake.said), "the reply")
+
+    asyncio.run(with_call(monkeypatch, fake, conversation, "/play?code=1210"))
+    assert len(fake.prompts) == 1 and "Uh" not in str(fake.prompts[0])

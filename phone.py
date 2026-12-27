@@ -22,7 +22,8 @@ import cases
 import config
 import hosts
 import play
-from languages import NAMES
+from languages import NAMES, code_of
+from lines import PERMISSION_LANGUAGES
 
 
 def app_url(address: str, path: str = "voice", **query: str) -> str:
@@ -73,9 +74,9 @@ def main() -> None:
         if name != "point":
             command.add_argument("to", help="the phone to ring, such as +919800000000")
         if name == "story":
-            command.add_argument("--language", choices=hosts.LINES, default="en-IN")
+            command.add_argument("--language", choices=PERMISSION_LANGUAGES, default="en-IN")
         if name == "play":
-            command.add_argument("--language", choices=[str(n) for n in NAMES], default="en-IN")
+            command.add_argument("--language", choices=[code_of(n) for n in NAMES], default="en-IN")
         if name in ("approve", "play"):
             command.add_argument("code", help="the case's four-digit code")
     args = parser.parse_args()

@@ -18,12 +18,12 @@ VARIETY = 0.4  # discourages the AI from repeating itself (its "frequency penalt
 WRITER_MODEL = "sarvam-105b"  # slower and more careful, for turning a story into a case
 TTS_MODEL = "bulbul:v4-flash"
 TTS_VOICE = os.getenv("TTS_VOICE") or "aparna_en_companion"
-# Voices for the characters, tried in order. Chosen from their labels, so listen
+# Voices for the characters, tried in order. The child ones were chosen by measured pitch, the rest from their labels, so listen
 # to them with `python check.py voices`.
 CAST_VOICES = {
     "man": ["dev_en_conversational", "mohit_hi_conversational", "gokul_ta_narration"],
     "woman": ["roopa_hi_companion", "simran_en_customer", "kavitha_te_conversation"],
-    "child": ["kunal_hi_kids", "chhavi_hi_kids"],
+    "child": ["advait_hi_character", "ashok_hi_character", "ritu_hi_kids"],
 }
 
 # Plays the storyteller at the end of a made-up case, when there is no recording. Never used for a real family's.

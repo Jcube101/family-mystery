@@ -28,6 +28,11 @@ def language_of(text: str) -> Language:
     return Language.EN_IN
 
 
+def code_of(language: Language) -> str:
+    """Sarvam's code for a language. It writes Odia's its own way."""
+    return "od-IN" if language == Language.OR_IN else str(language)
+
+
 NAMES = {
     Language.EN_IN: "English",
     Language.HI_IN: "Hindi (or Marathi, if that is what they spoke)",

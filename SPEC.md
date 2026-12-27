@@ -16,7 +16,13 @@ have worked in English and Tamil. The roadmap lists what still needs trying on a
 - A turn ends after 700 ms of quiet.
 - A call ends after 10 minutes, or after 90 seconds with nobody speaking.
 
-## Languages (built, tried in English and Tamil)
+## Languages (built; a person has played in English, and the new seven are untried)
+
+- The example case can be played in ten: English, Tamil, Hindi, Bengali, Telugu, Kannada, Malayalam, Gujarati, Punjabi and Odia.
+  Its opening, clues, tips and ending are written out in each. Marathi is left out because it shares Hindi's script, which is how
+  the game tells languages apart. A real family's case is translated when it is played.
+- Nobody hears a word from a language they didn't choose. The storyteller is "Grandma" in English, and each language's own word elsewhere.
+- Permission is asked in English, Tamil or Hindi only.
 
 - The caller's language is detected for each utterance. Mixed speech is written as spoken, with
   Tamil in Tamil script and English in Latin script.
@@ -80,7 +86,8 @@ have worked in English and Tamil. The roadmap lists what still needs trying on a
    case's own words, one clue at a time, so a clue marked as found has always been said, and said right.
 5. When the caller offers a theory or asks for the ending, the host answers. The host never says if a
    theory is right, and sends them to the storyteller. Asked for a clue, the host suggests who to ask about what.
-6. A character remembers only their own part of the conversation.
+6. A character remembers only their own part of the conversation. Characters talk plainly: they don't hint at secrets or tease.
+   A sound with no words in it, or a lone name of whoever is already talking, gets no answer and interrupts nobody.
 7. A player who asks the wrong person is told who to ask. After two questions that find nothing, a character steers
    them towards something, and clues open more easily until one is found. After three, the host gives them a question to ask, and that clue then opens more easily. Asking anyone for a clue brings the host.
 
