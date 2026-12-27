@@ -30,7 +30,7 @@ These are Job's calls. Don't change them without asking.
 - `call.py`: the Pipecat pipeline for one call.
 - `hosts.py`: the host's words and the plan for each kind of call. Permission lines are fixed, not improvised.
 - `lines.py`: every fixed line, by language. A new language needs lines here, and words in `example/words.json`, `example/ending.json`
-  and `web/names.json`. `GET /lines` offers it to the page as soon as it is in `lines.py`.
+  `web/names.json` and `web/words.json`. `GET /lines` offers it to the page as soon as it is in `lines.py`.
 - `cases.py`: writes, checks and approves cases. Only `cases.approve` may open one.
   `sealed.json` holds the ending: never load it into anything that runs a character.
 - `play.py`: the game, with no phone code in it. `Game` must never see `sealed.json`. The only code that
@@ -44,9 +44,11 @@ These are Job's calls. Don't change them without asking.
 - After changing a character's prompt, run `play.py 1210 --questions example/questions.txt` twice. Tests can't judge how characters talk.
 - `switch.py`: whether any call may happen. Every new way to start a call must check it.
 - `browser.py`: the server's end of a browser call. Captions come after `Censor`, never before it.
+- `web/words.json`: the page's own words, by language. Its `notice` is the only place a browser player is told about the AI and the record
+  before speaking, so it stays beside the Start button.
 - `web/`: the page, in plain HTML, CSS and JavaScript with no build step. Only `config.BROWSER_CASE` may be played from it.
   `vendor/` is three.js cut down to the parts `tiffin.js` imports. To use another part, bundle it again with esbuild.
-  `names.json` is what everyone is called in each language. The `fonts/*-title.woff2` files hold only the letters in it, so remake them when a name changes.
+  `names.json` is what everyone is called in each language. The `fonts/*-title.woff2` files hold only the letters in it, and in the page's titles, so remake them when a name or a title changes.
 - `digits.py`: finds a spoken case code.
 - `languages.py`: picks the voice's language from a sentence's script.
 - `phone.py`, `check.py` and `rehearse.py`: command-line helpers. `rehearse.py` plays a whole call out loud, so run it before going live.

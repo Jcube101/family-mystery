@@ -67,7 +67,7 @@ export async function call(language, on) {
       microphone = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
       });
-    } catch { throw new Problem("microphone"); }
+    } catch { throw new Problem("mic"); }
 
     let pass;
     ({ socket, pass } = await keepTrying(language, sound, on));

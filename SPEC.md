@@ -121,7 +121,12 @@ have worked in English and Tamil. The roadmap lists what still needs trying on a
 - The page at `/` explains the idea and plays one case, the fictional 1210. No other case can be reached from it.
 - The page says beside the button that starts a call that the voices are AI and that a written record is kept. The host doesn't repeat it
   there. On a phone call nobody has seen the page, so the host says it, once, in the hello.
-- A visitor picks a language from those `/lines` lists. The names on the tiffin, the captions and the clues follow it,
+- That notice is there in every language, visible without scrolling or opening anything, and a test fails if it goes missing.
+  The rest about AI is in the page's questions section, not in the story.
+- The first screen has a button to the case below it, and each suspect has one to the next.
+- The story, the suspects and the call are written in every language, from `web/words.json`. The sections after them are in English.
+- Until the first clue is found, the clue list shows whom to ask, and what.
+- A visitor picks a language, on the first screen or before a call, from those `/lines` lists. The names on the tiffin, the captions and the clues follow it,
   from `web/names.json`. After that the game is the same as on the phone.
 - The page says the host is still talking, then says plainly when it's the player's turn: after about a second of quiet.
 - A connection that drops while a call is starting is tried twice more before the page gives up. Each try asks for a new pass.

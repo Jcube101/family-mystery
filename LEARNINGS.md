@@ -137,6 +137,8 @@ Decisions with their reasons, and surprises worth not repeating.
 - **Saying "AI" again and again breaks the spell.** Players are told once, where they can't miss it, and then left in the story.
 - **A guess has pauses in it.** The first pause used to end it, mid-sentence.
 
+- **A handsome first screen can hide the rest.** A new player never scrolled, so never saw the case or the suspects. It now has a button that leads there.
+- **The train fell apart on phones,** because its coaches wrapped like a paragraph. There it is now seen from above, running down the page.
 - **A fix to the page didn't reach people who had already opened it.** Cloudflare replaced our "check every time"
   with "keep for four hours". The page's files now sit under a name that changes whenever they do.
 

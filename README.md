@@ -51,7 +51,7 @@ If you talk over the AI, it stops and listens.
 | `example/` | A fictional case that is ready to play. Its ending is in there too, so no peeking. |
 | `languages.py` | Picks the voice's language from the script of each sentence |
 | `digits.py` | Finds a case code in speech, in English, Tamil and Hindi |
-| `web/` | The page: a 3D tiffin carrier whose boxes are the suspects, and the browser's end of a call |
+| `web/` | The page, in ten languages: a 3D tiffin carrier whose boxes are the suspects, and the browser's end of a call |
 | `browser.py` | Our end of a browser call: raw sound both ways, plus captions and clues |
 | `switch.py` | Opens and closes every line |
 | `phone.py` | Points your Twilio number at the app, or has it call you |

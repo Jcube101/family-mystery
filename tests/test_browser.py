@@ -4,6 +4,7 @@ import asyncio
 import json
 import math
 import re
+from pathlib import Path
 
 import aiohttp
 import pytest
@@ -20,6 +21,8 @@ import phone
 import play
 import server
 import switch
+
+WEB = Path(server.__file__).parent / "web"
 
 PASSWORD = "a long enough password"
 LOUD = b"".join(int(12000 * math.sin(i / 8)).to_bytes(2, "little", signed=True) for i in range(640))
@@ -260,3 +263,27 @@ def test_nobody_is_rung_while_closed(monkeypatch):
     monkeypatch.setattr(phone, "urlopen", lambda *_, **__: Reply())
     with pytest.raises(SystemExit, match="closed"):
         phone.check_lines("https://a.example")
+
+
+def test_the_page_says_everything_in_every_language_it_offers():
+    page = (WEB / "index.html").read_text(encoding="utf-8")
+    words = json.loads((WEB / "words.json").read_text(encoding="utf-8"))
+    assert list(words) == list(json.loads((WEB / "names.json").read_text(encoding="utf-8")))
+    assert set(words) >= set(lines.LINES)
+    for key, text in re.findall(r'data-w="(\w+)"[^>]*>([^<]*)<', page):
+        assert text.strip() == words["en-IN"][key], key
+    for language, said in words.items():
+        for key, text in words["en-IN"].items():
+            assert said[key].strip(), (language, key)
+            assert sorted(re.findall(r"{\w+}", said[key])) == sorted(re.findall(r"{\w+}", text)), (language, key)
+
+
+def test_a_player_is_told_about_the_ai_and_the_record_beside_the_start_button():
+    """The host doesn't say it in a browser call, so this is the only place a player hears of it before speaking."""
+    page = (WEB / "index.html").read_text(encoding="utf-8")
+    panel = page.split('class="panel before"')[1].split('class="panel during"')[0]
+    assert re.search(r'<p [^>]*id="notice" data-w="notice">[^<]+</p>\s*<button [^>]*id="start"', panel)
+    assert "hidden" not in panel and "<details" not in panel
+    for language, said in json.loads((WEB / "words.json").read_text(encoding="utf-8")).items():
+        assert "AI" in said["notice"], language
+    assert "#notice" not in (WEB / "style.css").read_text(encoding="utf-8")

@@ -26,14 +26,16 @@
 <main id="page">
   <section class="scene hero" data-pose="0">
     <div class="board">
+      <div class="tongues" role="group" aria-label="Language"></div>
       <h1>
-        <span lang="ta" aria-hidden="true">குடும்ப மர்மம்</span>
+        <span id="local" lang="ta" aria-hidden="true">குடும்ப மர்மம்</span>
         <span lang="hi" aria-hidden="true">पारिवारिक रहस्य</span>
         <span class="name">Family Mystery</span>
       </h1>
-      <p class="pitch">Your grandmother’s true story, turned into a mystery you solve by talking. The suspects can’t tell you the ending. Only she can.</p>
+      <p class="pitch" data-w="pitch">Your grandmother’s true story, turned into a mystery you solve by talking. The suspects can’t tell you the ending. Only she can.</p>
       <div class="ways">
-        <button class="go" data-play type="button" disabled>Question the suspects</button>
+        <button class="go" data-play type="button" data-w="play" disabled>Question the suspects</button>
+        <a class="down" href="#case"><span data-w="down">See the case first</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v17M4.5 12.5 12 20l7.5-7.5"/></svg></a>
         <p class="lines" role="status"><i class="lamp" aria-hidden="true"></i><span data-status>Checking the lines</span></p>
       </div>
     </div>
@@ -41,46 +43,50 @@
 
   <section class="scene" id="case" data-pose="1">
     <div class="words">
-      <h2>The Tiffin That Came Back Full</h2>
-      <p>Madurai railway colony, 1974. Every day Kamala, 19, sends her father’s lunch to the signal cabin. Every evening the tiffin carrier comes home empty.</p>
-      <p class="turn">One Friday it comes home full.</p>
-      <p>Three people saw something. Ask them, out loud.</p>
+      <h2 data-w="case">The Tiffin That Came Back Full</h2>
+      <p data-w="scene">Madurai railway colony, 1974. Your grandma Kamala is 19. Every day she sends her father’s lunch to the signal cabin, and every evening the tiffin carrier comes home empty.</p>
+      <p class="turn" data-w="friday">One Friday it comes home full.</p>
+      <p data-w="ask">Three people saw something. Ask them, out loud.</p>
+      <a class="down" href="#murugan"><span><span data-w="next">Next</span>: <span data-name="Murugan">Murugan</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v17M4.5 12.5 12 20l7.5-7.5"/></svg></a>
     </div>
   </section>
 
-  <section class="scene" data-pose="2">
+  <section class="scene" id="murugan" data-pose="2">
     <div class="words">
-      <h3>Murugan</h3>
-      <p class="role">Station porter. He carried the lunch.</p>
-      <blockquote>“It weighed the same going home as it did going out.”</blockquote>
-      <p class="hint">Ask him who he handed it to.</p>
+      <h3 data-name="Murugan">Murugan</h3>
+      <p class="role" data-w="mRole">Station porter. He carried the lunch.</p>
+      <blockquote data-w="mSays">“It weighed the same going home as it did going out.”</blockquote>
+      <p class="hint" data-w="mHint">Ask him who he handed it to.</p>
+      <a class="down" href="#meenakshi"><span><span data-w="next">Next</span>: <span data-name="Meenakshi">Meenakshi</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v17M4.5 12.5 12 20l7.5-7.5"/></svg></a>
     </div>
   </section>
 
-  <section class="scene" data-pose="3">
+  <section class="scene" id="meenakshi" data-pose="3">
     <div class="words">
-      <h3>Meenakshi</h3>
-      <p class="role">Flower seller at the colony gate.</p>
-      <blockquote>“I see everyone who passes my gate.”</blockquote>
-      <p class="hint">Ask her about that morning.</p>
+      <h3 data-name="Meenakshi">Meenakshi</h3>
+      <p class="role" data-w="kRole">Flower seller at the colony gate.</p>
+      <blockquote data-w="kSays">“I see everyone who passes my gate.”</blockquote>
+      <p class="hint" data-w="kHint">Ask her about that morning.</p>
+      <a class="down" href="#selvam"><span><span data-w="next">Next</span>: <span data-name="Selvam">Selvam</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v17M4.5 12.5 12 20l7.5-7.5"/></svg></a>
     </div>
   </section>
 
-  <section class="scene" data-pose="4">
+  <section class="scene" id="selvam" data-pose="4">
     <div class="words">
-      <h3>Selvam</h3>
-      <p class="role">Kamala’s brother, 10. Mouth full of lemon sweet.</p>
-      <blockquote>“I told her not to touch it!”</blockquote>
-      <p class="hint">Ask him where the sweet came from.</p>
+      <h3 data-name="Selvam">Selvam</h3>
+      <p class="role" data-w="sRole">Kamala’s little brother, 10. Mouth full of lemon sweet.</p>
+      <blockquote data-w="sSays">“I told her not to touch it!”</blockquote>
+      <p class="hint" data-w="sHint">Ask him where the sweet came from.</p>
+      <a class="down" href="#last"><span><span data-w="next">Next</span>: <span data-name="Paati">Grandma</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v17M4.5 12.5 12 20l7.5-7.5"/></svg></a>
     </div>
   </section>
 
-  <section class="scene" data-pose="5">
+  <section class="scene" id="last" data-pose="5">
     <div class="words">
-      <h2>The last box won’t open</h2>
-      <p>It belongs to the grandmother who told this story. The suspects don’t know her ending, so you can’t trick it out of them.</p>
-      <p>Find all six clues, and you’ll be put through to her.</p>
-      <button class="go" data-play type="button" disabled>Question the suspects</button>
+      <h2 data-w="last">The last box won’t open</h2>
+      <p data-w="last1">It belongs to Grandma. The suspects don’t know her ending, so you can’t trick it out of them.</p>
+      <p data-w="last2">Find all six clues, and you’ll be put through to her.</p>
+      <button class="go" data-play type="button" data-w="play" disabled>Question the suspects</button>
     </div>
   </section>
 
@@ -89,7 +95,7 @@
       <div class="platform">
         <h2 id="family-title">Then do it with your own family</h2>
         <div class="track" tabindex="0" role="group" aria-label="The four calls, one to a coach">
-          <div class="engine" aria-hidden="true"><b>Family Mystery</b><i>1210</i><span class="wheels"></span></div>
+          <div class="engine" aria-hidden="true"><b>Family Mystery</b><i>Grandma to you</i><span class="wheels"></span></div>
           <ol>
             <li>
               <div class="talk"><p><b>Host</b> Did something ever go missing?</p><p class="reply"><b>Grandma</b> The sweets for my sister’s wedding. The whole box!</p></div>
@@ -143,10 +149,17 @@
       <p>Phone calls arrive through Twilio, and Pipecat runs the conversation. <a href="https://github.com/Jcube101/family-mystery">Read the code on GitHub</a>.</p>
     </section>
 
+    <section class="questions" aria-labelledby="questions-title">
+      <h2 id="questions-title">Questions people ask</h2>
+      <details><summary>Who am I talking to?</summary><p>AI voices. The host, the suspects and Grandma are all played by AI. They make up their replies as you talk, and keep to the facts of the case. Grandma’s ending is a recording, also made with AI.</p></details>
+      <details><summary>Did this story really happen?</summary><p>No. The Tiffin That Came Back Full is made up, so that anyone can play it. A real family’s story never appears on this page.</p></details>
+      <details><summary>What do you keep from my call?</summary><p>A written record of what was said, not the sound. Your voice passes through Sarvam, and through Twilio if you ring by phone.</p></details>
+      <details><summary>Why won’t the suspects tell me the ending?</summary><p>They were never given it. Each reply is also checked against the sealed ending before it’s spoken.</p></details>
+      <details><summary>Can my family have its own mystery?</summary><p>Not from this page yet. Story calls are set up by hand for now.</p></details>
+    </section>
+
     <footer>
       <p class="credit">Created by <a href="https://job-joseph.com">Job</a></p>
-      <p>This page plays one made-up case, and never shows a real family’s story. Story calls are set up by hand for now.</p>
-      <p>You’ll be talking to an AI. It keeps a written record of each call, not the sound. Your voice passes through Sarvam, and through Twilio if you ring by phone.</p>
       <p>Built for the Sarvam Year-End Hackathon.</p>
     </footer>
   </div>
@@ -155,17 +168,18 @@
 <section id="call" data-state="before" aria-labelledby="call-title" hidden>
   <header>
     <p class="lines"><i class="lamp" aria-hidden="true"></i><span id="call-status" role="status">Ready</span></p>
-    <button type="button" class="plain" id="leave">Back to the page</button>
+    <button type="button" class="plain" id="leave" data-w="leave">Back to the page</button>
   </header>
 
   <div class="panel before">
-    <h2 id="call-title" tabindex="-1">The Tiffin That Came Back Full</h2>
+    <h2 id="call-title" tabindex="-1" data-w="case">The Tiffin That Came Back Full</h2>
     <fieldset>
-      <legend>Play in</legend>
+      <legend data-w="choose">Play in</legend>
       <label><input type="radio" name="language" value="en-IN" checked><span>English</span></label>
     </fieldset>
-    <p>You can switch or mix languages as you play. You’ll be talking to an AI, and it keeps a written record of the call.</p>
-    <button type="button" class="go" id="start">Start talking</button>
+    <p data-w="mix">You can switch or mix languages as you play.</p>
+    <p class="notice" id="notice" data-w="notice">The voices are AI, and your words are saved as text.</p>
+    <button type="button" class="go" id="start" data-w="start" aria-describedby="notice">Start talking</button>
   </div>
 
   <div class="panel during">
@@ -188,8 +202,8 @@
   </aside>
 
   <div class="controls">
-    <button type="button" id="mute" aria-pressed="false">Mute</button>
-    <button type="button" id="hang-up">Hang up</button>
+    <button type="button" id="mute" aria-pressed="false" data-w="mute">Mute</button>
+    <button type="button" id="hang-up" data-w="hangUp">Hang up</button>
   </div>
 </section>
 </body>

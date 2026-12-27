@@ -84,6 +84,9 @@
 
 ## Changelog
 
+- **2026-12-28:** The page speaks ten languages, and its picker sets the game's language too. A button leads from the first screen to the case.
+  The clue list starts with whom to ask. On phones the train runs down the page. AI is explained in a questions section, with one notice
+  beside the Start button. The translations are AI-written, and no fluent speaker has checked them. Calls tried with stand-in voices only.
 - **2026-12-28:** Players are told about AI once, before they speak, and not again during the story. The opening now says that Kamala is
   their grandma. Characters keep hold of what they have told, and offer more in their own person. The new lines are AI-written and unchecked.
 - **2026-12-27:** After a new player's first try: the page says when it's their turn to speak, and retries by itself if the
