@@ -78,6 +78,7 @@ export async function call(language, on) {
     meter.connect(sound.destination);
     const samples = new Float32Array(meter.fftSize);
     let next = 0, spoken = 0; // when the queued sound ends, and when it was last cut off
+    let starting = true; // the next sound begins a line, and doesn't carry one on
 
     socket.send(JSON.stringify(pass));
 
@@ -95,7 +96,11 @@ export async function call(language, on) {
           playing.clear();
           if (next) spoken = Math.min(next, sound.currentTime);
           next = 0;
-        } else on.message(message);
+          starting = true;
+        } else {
+          if (message.type === "line") starting = true;
+          on.message(message);
+        }
         return;
       }
       const words = new Int16Array(data);
@@ -106,8 +111,9 @@ export async function call(language, on) {
       source.buffer = clip;
       source.connect(meter);
       source.onended = () => playing.delete(source);
-      // A short cushion hides small gaps in the network.
-      if (next < sound.currentTime) next = sound.currentTime + 0.08;
+      // A cushion hides gaps in the network. If the sound still runs dry inside a line, one longer pause beats several short ones.
+      if (next < sound.currentTime) next = sound.currentTime + (starting ? 0.25 : 0.5);
+      starting = false;
       source.start(next);
       next += clip.duration;
       playing.add(source);

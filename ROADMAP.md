@@ -84,6 +84,8 @@
 
 ## Changelog
 
+- **2026-12-28:** Voices on the page start a sixth of a second later, and pause mid-sentence far less on an uneven connection. Tried with
+  stand-in voices and made-up delays only.
 - **2026-12-28:** In a call, the tiffin stays between the captions and the clues at every width, and found clues are never cut mid-line on a phone.
 - **2026-12-28:** The page speaks ten languages, and its picker sets the game's language too. A button leads from the first screen to the case.
   The clue list starts with whom to ask. On phones the train runs down the page. AI is explained in a questions section, with one notice

@@ -139,6 +139,8 @@ Decisions with their reasons, and surprises worth not repeating.
 
 - **A handsome first screen can hide the rest.** A new player never scrolled, so never saw the case or the suspects. It now has a button that leads there.
 - **The train fell apart on phones,** because its coaches wrapped like a paragraph. There it is now seen from above, running down the page.
+- **Voices paused mid-sentence even on a good connection.** The page held only 0.08 seconds of sound in reserve. It now holds 0.25, and
+  0.5 after running dry inside a line, because one longer pause is easier to follow than several short ones.
 - **A fix to the page didn't reach people who had already opened it.** Cloudflare replaced our "check every time"
   with "keep for four hours". The page's files now sit under a name that changes whenever they do.
 
