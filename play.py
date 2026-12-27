@@ -71,7 +71,7 @@ HOLDING_BACK = """You know something else, about {topic}, but they must ask you 
 Until they do, don't say what it is. Never say anything that contradicts it, or that you don't know about it.
 """
 # These go beside the caller's words, where the model can't miss them.
-JUST_CALLED = "[They only called your name and asked nothing. Say hello in under six words, and nothing else.]"
+JUST_CALLED = "[They only called your name and asked nothing. Say a warm, friendly hello in under six words, and nothing else. Never ask what they want.]"
 ANSWER = (
     "[Answer only what they just asked, in one or two short sentences. Leave out what they didn't ask about, and "
     "don't repeat what you have said before. If you don't know, say so. Never guess.]"
