@@ -110,7 +110,7 @@ function makeRoom() {
   tiffin?.leave(scenes.map((scene) => {
     const words = scene.firstElementChild, top = words.querySelector("h1, h2, h3").getBoundingClientRect().top;
     return (top - words.getBoundingClientRect().top) / innerHeight;
-  }));
+  }), document.querySelector(".tongues").offsetHeight / innerHeight);
 }
 function makeCallRoom() {
   const words = $$("#call .panel").find((words) => words.offsetHeight);
