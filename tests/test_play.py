@@ -234,20 +234,6 @@ def test_a_clue_the_host_gave_away_opens_easily(monkeypatch):
     assert g.opened == [4]
 
 
-@pytest.mark.parametrize(
-    "heard, meant",
-    [
-        ("Meenakshi, Selvam, Paati, Lemon sweets உனக்கு யார் குடுத்தாங்க?", "Lemon sweets உனக்கு யார் குடுத்தாங்க?"),
-        ("Murugan, Meenakshi, Selvam, Paati. Who was there?", "Who was there?"),
-        ("Selvam, Paati told me about the sweet.", "Selvam, Paati told me about the sweet."),
-        ("Selvam, who gave you the sweet?", "Selvam, who gave you the sweet?"),
-        ("Meenakshi, Selvam, Paati", "Meenakshi, Selvam, Paati"),
-    ],
-)
-def test_names_nobody_said_are_dropped(heard, meant):
-    assert play.without_echo(heard, [*NAMES, "Paati"]) == meant
-
-
 def test_only_the_plainest_clue_opens(monkeypatch):
     g = game()
     prism(monkeypatch, "Murugan", clue_0=0.65, clue_1=0.96)

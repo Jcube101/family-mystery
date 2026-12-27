@@ -50,7 +50,7 @@
   - The case writer needs the story's own names, and a character for each side of the mystery
 
 - Three characters with their own voices, and switching between them by name
-- Each case's names sent to Sarvam as `keyterms`, so they are heard correctly
+- Names matched by spelling after they are heard. Sending them to Sarvam as `keyterms` was tried and dropped, see LEARNINGS
 - Clues that unlock with the right question
 - Tests that try to trick the ending out of them
 

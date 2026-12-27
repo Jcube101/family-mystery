@@ -63,7 +63,8 @@ Decisions with their reasons, and surprises worth not repeating.
 ## Surprises
 
 - **Naming a character for Sarvam to listen for can put the name in a player's mouth.** With the names sent as `keyterms`, a small noise
-  came back as "Meenakshi Akka", and she kept taking over. A turn now starts only once there is a word in it, her name lost its
+  came back as "Meenakshi Akka", and she kept taking over. In a test of 72 murmurs the list caused 8 false names, and none without it,
+  while real names in English, Tamil and Hindi were heard 72 times out of 72 either way. So the list is gone. A turn also starts only once there is a word in it, her name lost its
   second half, and a lone name of whoever is already talking is ignored.
 - **A "kids" voice may be a man reading to kids.** The boy's voice measured 117 Hz, and a boy of 10 is about 230 to 320. Voices for
   children are now picked by measured pitch.
@@ -71,8 +72,6 @@ Decisions with their reasons, and surprises worth not repeating.
 
 - **Speech loses the comma after a name.** "Selvam, who gave you the sweet?" came back as "Selvam Who GAVE You The Sweet?", so the
   wrong person answered. A name followed straight away by a question now counts as calling them.
-- **Names we ask Sarvam to listen for can turn up unsaid.** One Tamil question came back with the whole list in front of it,
-  and that switched characters. A run of three or more names in our own order is now dropped.
 - **Spoken questions score lower than typed ones.** "Where did you get the sweet?" got 0.27 out loud, under the bar of 0.3. The bar
   is now 0.25, and 0.12 once the host has handed over the question.
 - **Machine translation spoiled a clue.** In Tamil, the father himself seemed to say the repair shop was shut. The example case now has
@@ -112,7 +111,7 @@ Decisions with their reasons, and surprises worth not repeating.
 
 - **Names are the weak spot on phone audio.** On the first real call, ordinary sentences came through
   correctly, but one name was misheard and "Taylor Swift" arrived as "Tailor Swift". The AI asked again
-  and recovered. Character names matter here, so try giving Sarvam the names as `keyterms`.
+  and recovered. Character names matter here, so names were sent as `keyterms`. Later dropped, see above.
 - **The language model is quick:** one reply on that call began 0.26 seconds after it was asked.
 - **An English title in a Tamil chat came back as Marathi words** on the second real call: "Doomsday"
   turned into a Marathi phrase, so the words were wrong, not only the language. Titles and names are

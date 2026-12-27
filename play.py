@@ -122,15 +122,6 @@ def spot_names(said: str, spellings: dict[str, str]) -> tuple[str, list[str]]:
     return text, re.findall(r"[\w\u0900-\u0d7f]+", text)
 
 
-def without_echo(said: str, names: list[str]) -> str:
-    """Drop names that nobody said.
-
-    We give Sarvam the names to listen out for, and it once wrote the list down ahead of a question.
-    """
-    listed = [r"[\s,.]+".join(re.escape(name) for name in names[i:]) for i in range(len(names) - 2)]
-    return re.sub(rf"^\W*(?:{'|'.join(listed)})\b[\s,.]*(?=\w)", "", said, flags=re.IGNORECASE) if listed else said
-
-
 # "Elder sister", which people may add to a woman's name.
 RESPECT = r"\s+(?:akka|அக்கா|अक्का)(?![\w\u0900-\u0d7f])"
 # What a breath or a murmur turns into. "Akka" is how Sarvam has heard some.
@@ -238,11 +229,6 @@ class Game:
         return [character["name"] for character in self.case["characters"]]
 
     @property
-    def keyterms(self) -> list[str]:
-        """Names for Sarvam to listen out for. It doesn't need the storyteller's, which is an everyday word."""
-        return self.names
-
-    @property
     def found(self) -> list[dict]:
         """The clues that have been told, not only asked for."""
         return [self.case["clues"][i] for i in self.opened if i not in self._untold]
@@ -267,10 +253,6 @@ class Game:
         # If the caller cut in before a clue was told, it hasn't been found yet.
         self.opened = [i for i in self.opened if i not in self._untold]
         self._untold, self.tip, self.script = [], None, None
-        messages = [
-            {**message, "content": without_echo(message["content"], self.keyterms)} if message["role"] == "user" else message
-            for message in messages
-        ]
         start = len(messages)
         while start and messages[start - 1]["role"] == "user":
             start -= 1
@@ -315,8 +297,7 @@ class Game:
     def is_noise(self, heard: str) -> bool:
         """Whether to act as if nothing was said.
 
-        A lone name of whoever they are already talking to counts too: Sarvam knows the names to listen for, and
-        has written one down for a breath.
+        A lone name of whoever they are already talking to counts too, because there is nothing in it to answer.
         """
         return is_murmur(heard) or (self._only_called(heard) and asked_for(heard, self.names, self.spellings) == self.who)
 

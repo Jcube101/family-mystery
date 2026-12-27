@@ -517,7 +517,7 @@ def test_playing_a_case(monkeypatch):
             await asyncio.sleep(1.5)
 
     asyncio.run(with_call(monkeypatch, services, conversation, "/play?code=1210"))
-    assert json.loads(services.stt_query["keyterms"]) == names
+    assert "keyterms" not in services.stt_query  # they put names in the caller's mouth
     assert len(services.prompts) == 1  # a clue is already written, so the AI is asked only for the second reply
     assert services.voices[0] == config.TTS_VOICE and set(services.voices[1:]) == {"v1"}
     spoken = " ".join(text for _, text in services.said)
@@ -567,7 +567,6 @@ def test_ringing_in_with_a_code(monkeypatch, keyed):
 
     asyncio.run(with_call(monkeypatch, services, conversation, "/voice"))
     assert "I'm an AI" in services.said[0][1]
-    assert "Selvam" in str(services.updates[0]["keyterms"])
     assert len(services.prompts) == 1
 
 

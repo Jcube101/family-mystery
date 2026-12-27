@@ -23,7 +23,6 @@ from pipecat.frames.frames import (
     OutputTransportMessageUrgentFrame,
     ProposedUserStartedSpeakingFrame,
     ProposedUserStoppedSpeakingFrame,
-    STTUpdateSettingsFrame,
     TranscriptionFrame,
     TTSAudioRawFrame,
     TTSSpeakFrame,
@@ -289,10 +288,6 @@ class CodeDesk(FrameProcessor):
             await self._miss("code_unknown", language)
         else:
             self._state = "open"
-            names = STTUpdateSettingsFrame(
-                delta=SarvamRealtimeSTTService.Settings(keyterms=self._host.game.keyterms)
-            )
-            await self.push_frame(names, FrameDirection.UPSTREAM)
             await self.push_frame(TTSSpeakFrame(scene))
 
     async def _miss(self, line: str, language: str):
@@ -406,7 +401,7 @@ class Censor(FrameProcessor):
         await self.push_frame(frame, direction)
 
 
-def make_ears(pause_ms: int, names: list[str]) -> SarvamRealtimeSTTService:
+def make_ears(pause_ms: int) -> SarvamRealtimeSTTService:
     return SarvamRealtimeSTTService(
         api_key=config.SARVAM_API_KEY,
         settings=SarvamRealtimeSTTService.Settings(
@@ -415,7 +410,7 @@ def make_ears(pause_ms: int, names: list[str]) -> SarvamRealtimeSTTService:
             mode="codemix",
             stream_type="fast",
             silence_duration_ms=pause_ms,
-            keyterms=names or None,  # so that they are heard correctly
+            # No keyterms: given the characters' names, Sarvam wrote them down for breaths and murmurs.
         ),
     )
 
@@ -512,7 +507,6 @@ async def converse(
     )
     delays = UserBotLatencyObserver()
     voice = make_voice(speak_rate)
-    names = host.game.keyterms if host.game else []
 
     worker = PipelineWorker(
         Pipeline(
@@ -520,7 +514,7 @@ async def converse(
                 transport.input(),
                 # Only times the delays. Sarvam decides whose turn it is.
                 VADProcessor(vad_analyzer=SileroVADAnalyzer()),
-                make_ears(host.pause_ms, names),
+                make_ears(host.pause_ms),
                 Listener(record),
                 Murmurs(host),
                 turns.user(),
