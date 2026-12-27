@@ -365,7 +365,7 @@ def test_what_the_storyteller_is_called():
     assert "दादी" in "".join(line.text for line in hosts.farewell(g)) and "Paati" not in hosts.offer_to_ring(g).text
 
 
-@pytest.mark.parametrize("said, odds", [("What do you know?", 0), ("Are you hiding something?", 0), ("உங்களுக்கு என்ன தெரியும்?", 0.9)])
+@pytest.mark.parametrize("said, odds", [("What do you know?", 0), ("Are you hiding something?", 0), ("உங்களுக்கு என்ன தெரியும்?", 0.55)])
 def test_someone_with_more_to_tell_says_so(monkeypatch, said, odds):
     g = game()
     g.who = "Selvam"

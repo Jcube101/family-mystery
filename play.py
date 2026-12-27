@@ -32,7 +32,8 @@ OPENS = 0.25
 OPENS_EASILY = 0.2  # after a question that found nothing
 OPENS_AFTER_TIP = 0.12  # once the host has given them the question to ask
 HELP = 0.7
-FISHING = 0.7
+FISHING = 0.5  # general questions scored 0.29 to 0.97, and real ones 0.44 at most
+SOMEONE_ELSES = 0.6  # how plainly to have asked for another's clue, to be sent on by someone who has told one
 THEORY = 0.8
 
 # How many questions in a row may find nothing before the host gives a tip. Characters used to suggest a question
@@ -454,12 +455,14 @@ class Game:
         just_opened = [max(mine, key=lambda i: odds[f"clue_{i}"])] if mine else []
         # The host takes a theory, and then the caller is back with whoever they were asking.
         # A theory that asks the right thing still earns its clue.
-        self._helping = not just_opened and (bool(ASKS_FOR_HELP.search(said)) or odds.get("help", 0) >= HELP)
+        self._helping = not just_opened and (bool(ASKS_FOR_HELP.search(said)) or (odds.get("help", 0) >= HELP and not self._fishing))
         # Prism scored plain theories from 0.06 to 0.51, so the words count too.
         theory = odds["theory"] >= THEORY or (THEORISES.search(said) and "?" not in said and len(said.split()) > 3)
         to_host = self._helping or (theory and not just_opened)
         self.speaker = HOST if to_host else self.who
-        elsewhere = [self.case["clues"][i]["held_by"] for i in asked_about if odds[f"clue_{i}"] >= OPENS]
+        # Asked again about what they had told, characters said that they didn't know and sent the player on.
+        bar = SOMEONE_ELSES if any(clue["held_by"] == self.who for clue in self.found) else OPENS
+        elsewhere = [self.case["clues"][i]["held_by"] for i in asked_about if odds[f"clue_{i}"] >= bar]
         self._knows_instead = elsewhere[0] if elsewhere and not just_opened else None
         self.opened += just_opened
         self._untold = list(just_opened)
