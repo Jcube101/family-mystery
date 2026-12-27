@@ -17,6 +17,7 @@ import shutil
 from collections import Counter
 from pathlib import Path
 from typing import Literal
+from uuid import uuid4
 
 from loguru import logger
 from pydantic import BaseModel, ConfigDict, Field
@@ -189,7 +190,10 @@ def new_code() -> str:
 
 
 def write_json(path: Path, content: dict) -> None:
-    path.write_text(json.dumps(content, ensure_ascii=False, indent=2), encoding="utf-8")
+    """In one step, because two games that started together once garbled a file."""
+    fresh = path.with_name(f"{path.name}.{uuid4().hex}.tmp")
+    fresh.write_text(json.dumps(content, ensure_ascii=False, indent=2), encoding="utf-8")
+    fresh.replace(path)
 
 
 def save(code: str, case: dict) -> None:
