@@ -5,11 +5,53 @@ export class Problem extends Error {
   constructor(kind) { super(kind); this.kind = kind; }
 }
 
+// A connection can drop for a moment, so each call gets three tries.
+const WAITS = [1000, 2500], PATIENCE = 10000;
+
+async function connect(language, sound) {
+  let reply;
+  try {
+    // Asked for again on every try, because a pass works only once.
+    reply = await fetch(`/talk?language=${language}`, { method: "POST", signal: AbortSignal.timeout(PATIENCE) });
+  } catch { throw new Problem("broken"); }
+  if (!reply.ok) throw new Problem((await reply.json().catch(() => ({}))).problem ?? "broken");
+  let pass;
+  try {
+    pass = await reply.json();
+    await sound.audioWorklet.addModule(new URL("microphone.js", import.meta.url));
+  } catch { throw new Problem("broken"); }
+
+  const socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/browser`);
+  socket.binaryType = "arraybuffer";
+  await new Promise((resolve, reject) => {
+    const failed = () => { clearTimeout(timer); socket.close(); reject(new Problem("broken")); };
+    const timer = setTimeout(failed, PATIENCE);
+    socket.onopen = () => { clearTimeout(timer); resolve(); };
+    socket.onerror = socket.onclose = failed;
+  });
+  socket.onerror = socket.onclose = null;
+  return { socket, pass };
+}
+
+async function keepTrying(language, sound, on) {
+  for (let tries = 0; ; tries++) {
+    try {
+      return await connect(language, sound);
+    } catch (error) {
+      if (error.kind !== "broken" || tries === WAITS.length) throw error;
+      if (on.cancelled()) throw new Problem("cancelled");
+      on.retrying();
+      await new Promise((resolve) => setTimeout(resolve, WAITS[tries]));
+      if (on.cancelled()) throw new Problem("cancelled");
+    }
+  }
+}
+
 export async function call(language, on) {
   if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode) throw new Problem("browser");
   const sound = new AudioContext();
   sound.resume(); // must happen in the click that started the call
-  let microphone, socket, over = false;
+  let microphone, socket, over = false, answered = false;
   const playing = new Set();
 
   function stop() {
@@ -27,25 +69,16 @@ export async function call(language, on) {
       });
     } catch { throw new Problem("microphone"); }
 
-    let reply;
-    try { reply = await fetch(`/talk?language=${language}`, { method: "POST" }); } catch { throw new Problem("broken"); }
-    if (!reply.ok) throw new Problem((await reply.json().catch(() => ({}))).problem ?? "broken");
-    const pass = await reply.json();
-    await sound.audioWorklet.addModule(new URL("microphone.js", import.meta.url));
+    let pass;
+    ({ socket, pass } = await keepTrying(language, sound, on));
     if (on.cancelled()) throw new Problem("cancelled");
 
     const meter = sound.createAnalyser();
     meter.fftSize = 512;
     meter.connect(sound.destination);
     const samples = new Float32Array(meter.fftSize);
-    let next = 0;
+    let next = 0, spoken = 0; // when the queued sound ends, and when it was last cut off
 
-    socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/browser`);
-    socket.binaryType = "arraybuffer";
-    await new Promise((resolve, reject) => {
-      socket.onopen = resolve;
-      socket.onerror = () => reject(new Problem("broken"));
-    });
     socket.send(JSON.stringify(pass));
 
     const mouth = new AudioWorkletNode(sound, "microphone", { numberOfOutputs: 0, processorOptions: { rate: HEAR_RATE } });
@@ -54,11 +87,13 @@ export async function call(language, on) {
 
     socket.onmessage = ({ data }) => {
       if (over) return;
+      answered = true;
       if (typeof data === "string") {
         const message = JSON.parse(data);
         if (message.type === "hush") {
           for (const source of playing) source.stop();
           playing.clear();
+          if (next) spoken = Math.min(next, sound.currentTime);
           next = 0;
         } else on.message(message);
         return;
@@ -80,12 +115,14 @@ export async function call(language, on) {
     socket.onclose = () => {
       if (over) return;
       // Let the last words finish.
-      setTimeout(() => { stop(); on.end(); }, Math.max(0, next - sound.currentTime) * 1000);
+      setTimeout(() => { stop(); on.end(answered); }, Math.max(0, next - sound.currentTime) * 1000);
     };
 
     return {
       stop,
       mute(yes) { microphone.getAudioTracks()[0].enabled = !yes; },
+      // How long nobody on the other end has spoken, in seconds. Null until somebody has.
+      silence() { return next || spoken ? Math.max(0, sound.currentTime - Math.max(next, spoken)) : null; },
       loudness() {
         meter.getFloatTimeDomainData(samples);
         let sum = 0;

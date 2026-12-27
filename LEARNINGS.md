@@ -62,6 +62,7 @@ Decisions with their reasons, and surprises worth not repeating.
 
 ## Surprises
 
+- **A new player didn't know when to speak.** They heard the whole opening, and the call ended with nothing heard from them.
 - **Sarvam also drops the comma after a name in Tamil,** so Meenakshi was called and Murugan answered. A sentence that starts with a bare
   name in an Indian script now counts as calling them, because someone only being talked about usually has an ending on their name.
 - **A model may read its own stage directions aloud.** Asked if he was hiding something, the boy said no, he just talks fast.

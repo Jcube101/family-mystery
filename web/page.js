@@ -173,8 +173,34 @@ function listClues(clues, holders = []) {
   }));
 }
 
+// Whose turn it is. The game hears nothing until the opening is over, so the page says when to speak.
+const PAUSE = 0.9; // seconds of quiet that mean they've finished, and not only drawn breath
+let speaker = null, opened = false, answering = 0;
+function turn() {
+  if (!current) return;
+  const silence = current.silence(), waiting = performance.now() < answering;
+  const yours = silence !== null && silence > PAUSE && !waiting;
+  if (yours) opened = true;
+  let text = "";
+  if (!opened) text = "The host is setting the scene. Your turn is next.";
+  else if (yours && found < CLUES && !heardEnding) {
+    const [first, second, third] = BOXES.map(called);
+    text = $("mute").getAttribute("aria-pressed") === "true" ? "Your turn, but you’re muted."
+      : BOXES.includes(speaker) ? `Your turn. Ask ${called(speaker)} something, or call someone else.`
+      : `Your turn. Say ${first}, ${second} or ${third}.`;
+  }
+  if ($("turn").textContent !== text) $("turn").textContent = text;
+  $("turn").classList.toggle("yours", opened && !!text);
+}
+setInterval(turn, 200);
+
 async function start() {
   const mine = ++attempt;
+  speaker = null;
+  opened = false;
+  answering = 0;
+  $("turn").textContent = "";
+  $("turn").classList.remove("yours");
   $("who").textContent = "Setting the scene";
   read("Your browser may ask to use the microphone.");
   $("heard").textContent = "";
@@ -187,21 +213,29 @@ async function start() {
   try {
     const made = await call(language, {
       cancelled: () => mine !== attempt,
+      retrying() { if (mine === attempt) state("connecting", "Connection dropped, trying again"); },
       message(message) {
         if (mine !== attempt) return;
-        if (message.type === "heard") $("heard").textContent = message.text;
+        if (message.type === "heard") {
+          $("heard").textContent = message.text;
+          opened = true;
+          answering = performance.now() + 6000; // they're thinking of a reply
+        }
         if (message.type !== "line") return;
         const box = BOXES.indexOf(message.who);
+        speaker = message.who;
+        answering = performance.now() + 3000; // the words come just before the voice
         if (message.who === STORYTELLER) heardEnding = true;
         $("who").textContent = box < 0 ? "Your host" : message.who === STORYTELLER ? `${called(message.who)}, played by an AI` : called(message.who);
         read(message.text);
         tiffin?.speaking(box < 0 ? null : box);
         listClues(message.clues, message.left);
       },
-      async end() {
+      async end(answered) {
         if (mine !== attempt) return;
         await checkLines();
-        if (lines.open) goodbye();
+        if (lines.open && !answered) ended(...AFTER.broken);
+        else if (lines.open) goodbye();
         else ended(...AFTER.closed);
       },
     });

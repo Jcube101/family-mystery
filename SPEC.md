@@ -120,6 +120,8 @@ have worked in English and Tamil. The roadmap lists what still needs trying on a
 - The page says it is an AI that keeps a written record before the visitor starts, and the host says so again.
 - A visitor picks a language from those `/lines` lists. The names on the tiffin, the captions and the clues follow it,
   from `web/names.json`. After that the game is the same as on the phone.
+- The page says the host is still talking, then says plainly when it's the player's turn: after about a second of quiet.
+- A connection that drops while a call is starting is tried twice more before the page gives up. Each try asks for a new pass.
 - A long caption scrolls by itself, until the reader scrolls it. It stays still for people who ask for less motion.
 - The page shows who is speaking, their words, the visitor's words and the clues found. A line reaches the page
   only after the check against the ending.
