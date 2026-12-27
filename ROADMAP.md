@@ -85,7 +85,7 @@
 ## Changelog
 
 - **2026-12-27:** After a person played by voice: ten languages, no Tamil words outside Tamil, a boy's voice for Selvam, plainer talk, and
-  noises no longer call Meenakshi. Tested with stand-ins only so far.
+  noises no longer call Meenakshi. An AI voice played a game out loud in each language, and every one can reach the ending.
 - **2026-12-27:** Reworked the page after a full play: names in the player's language, a train that shows the four family calls,
   its own scrollbars, plainer words, and an up-to-date list of what does the work. The names are AI-written and unchecked by fluent speakers.
 - **2026-12-27:** The new ending is live. After the fixes, four of five games played out loud reached the ending, one of them in Tamil,

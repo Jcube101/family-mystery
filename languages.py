@@ -47,22 +47,23 @@ NAMES = {
 }
 
 
-def language_to_follow(messages: list[str]) -> Language | None:
+def language_to_follow(messages: list[str], start: str | None = None) -> Language | None:
     """The language to reply in, given everything the caller has said, oldest first.
 
-    A message of one or two words, such as "Okay", doesn't change it.
+    `start` is the code of the language they chose, if they did. A message of one or two words, such as "Okay"
+    or a name, doesn't change the language, unless it is their first and in an Indian script.
     """
-    following = None
-    for message in messages:
+    following = next((language for language in NAMES if code_of(language) == start), None)
+    for i, message in enumerate(messages):
         words = message.split()
         indian = [language_of(word) for word in words if language_of(word) != Language.EN_IN]
         spoken = max(set(indian), key=indian.count) if len(indian) * 3 >= len(words) and indian else Language.EN_IN
-        if len(words) >= 3 or following is None:
+        if len(words) >= 3 or following is None or (i == 0 and spoken != Language.EN_IN):
             following = spoken
     return following
 
 
-def with_language_note(messages: list[dict], said: list[str] | None = None) -> list[dict]:
+def with_language_note(messages: list[dict], said: list[str] | None = None, start: str | None = None) -> list[dict]:
     """Copy a conversation, noting on its last line which language to reply in.
 
     Left to itself, the model has answered Hindi in Tamil. `said` is everything
@@ -71,7 +72,7 @@ def with_language_note(messages: list[dict], said: list[str] | None = None) -> l
     if not messages or messages[-1]["role"] != "user":
         return messages
     said = said or [message["content"] for message in messages if message["role"] == "user"]
-    name = NAMES[language_to_follow(said)]
+    name = NAMES[language_to_follow(said, start)]
     mixing = "" if name == "English" else ", mixing in English words only if they do"
     note = f"[Reply in {name}{mixing}. If they ask for another language, use that.]"
     return [*messages[:-1], {"role": "user", "content": f"{messages[-1]['content']}\n\n{note}"}]

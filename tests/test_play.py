@@ -94,7 +94,7 @@ def test_characters_hear_only_their_own_conversation(monkeypatch):
 def test_the_host_takes_a_theory_and_then_steps_back(monkeypatch):
     g, messages = game(), []
     prism(monkeypatch, "Murugan", theory=0.95)
-    assert "ring Grandma" in ask(g, messages, "He sold the watch, didn't he?")[0]["content"]
+    assert "ask Grandma" in ask(g, messages, "He sold the watch, didn't he?")[0]["content"]
     assert g.voice == config.TTS_VOICE
     assert g.who == "Murugan"
 
@@ -154,6 +154,7 @@ def test_only_approved_cases_play():
         ("Joe Who GAVE You That?", "Joe"),
         ("Meenakshi did you see anything?", "Meenakshi"),
         ("Joe was there, right?", None),
+        ("Joe did her father speak to you?", "Joe"),
         ("What did you tell Joe?", None),
         ("Did you talk to Joe?", None),
         ("Joey was there?", None),
@@ -291,6 +292,19 @@ def test_a_misheard_name_reaches_the_character_spelt_right(monkeypatch):
     g = game()
     prism(monkeypatch, "Murugan")
     assert ask(g, [], "Moragan.")[-1]["content"].startswith("Murugan\n")
+
+
+@pytest.mark.parametrize(
+    "said, expected",
+    [
+        ("மீனாட்சி அன்னைக்கு காலையில அவங்க அப்பா உங்ககிட்ட பேசினாரா?", "Meenakshi"),
+        ("মিনাক্ষী, সেদিন সকালে কী হয়েছিল?", "Meenakshi"),
+        ("સેલવમ", "Selvam"),
+        ("முருகனுக்கு அது எப்படி தெரியும்?", None),
+    ],
+)
+def test_names_in_every_script(said, expected):
+    assert play.asked_for(said, NAMES, game().spellings) == expected
 
 
 def test_every_language_has_every_word():

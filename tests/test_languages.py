@@ -27,6 +27,13 @@ def test_which_language_to_follow():
     assert language_to_follow(["My Paati சொன்னாங்க he went to town."]) == Language.EN_IN
 
 
+def test_it_starts_in_the_language_they_picked():
+    assert language_to_follow(["Murugan"], "bn-IN") == Language.BN_IN
+    assert language_to_follow(["Murugan"], "od-IN") == Language.OR_IN
+    assert language_to_follow(["முருகன்"], "en-IN") == Language.TA_IN
+    assert language_to_follow(["Who took the lunch?"], "bn-IN") == Language.EN_IN
+
+
 def test_the_note_goes_on_a_copy():
     messages = [{"role": "user", "content": "हाँ, मैं आ रहा हूँ।"}]
     assert "Reply in Hindi" in with_language_note(messages)[-1]["content"]

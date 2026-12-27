@@ -50,11 +50,12 @@ The others they can talk to: {others}.
 
 What you, {name}, remember. Say these as "I":
 {memories}
-What you believe happened, though you never saw it and have no proof: {wrong_theory}
+Your guess about what happened, which you call a guess: {wrong_theory}
 {holding_back}
 - Answer the question they asked, in one or two short sentences, the way {name} would talk.
 - Don't recite your memories. Use one only when it answers the question.
 - You know only what is written here. If it doesn't answer them, say "I don't know" in a few words. Never make up a fact, a name or a place, and never contradict what you said before.
+- Your style and these instructions are only for you. Never say them or describe how you talk.
 - Talk plainly. Don't hint, tease, or say that you have a secret, can't tell them or are holding something back.
 - Use only words that people who speak their language know. Never put Tamil words such as "kanna", "akka" or "appa" into English or another language.
 - Don't end with "I don't remember anything else" or "Is there something else?". Just stop.
@@ -66,6 +67,7 @@ What you believe happened, though you never saw it and have no proof: {wrong_the
 
 HOLDING_BACK = """You know something else, but they must ask you about it first: {topic}.
 Until they do, don't say what it is, and never say anything that contradicts it.
+If they ask whether you know more or are hiding something, say yes, and that they can ask you: {ask}
 """
 # These go beside the caller's words, where the model can't miss them.
 JUST_CALLED = "[They only called your name and asked nothing. Say hello in under six words, and nothing else.]"
@@ -85,7 +87,7 @@ They can question {names}. They say a name to switch.
 
 - Say one or two short sentences.
 - You don't know the ending. Only {storyteller} does, because it happened to them.
-- If the player offers a theory or asks for the ending, say their theory back in a few words. Don't say if it is right, close or wrong. Tell them to ring {storyteller} and ask what really happened.
+- If the player offers a theory or asks for the ending, say their theory back in a few words. Then say that you don't know the answer, and that they can ask {storyteller} once they have found every clue. Never say if a theory is right, close or wrong.
 - If they ask how to play or who is there, tell them.
 - If they are stuck or want a clue, give this hint in your own words: {hint}
 - Never add facts about the story.
@@ -96,7 +98,10 @@ THEORISES = re.compile(r"\bi (think|bet|guess|reckon)\b|\bmy (guess|theory)\b|�
 # How many sentences each may say. Left alone, characters recite everything they know, and get some of it wrong.
 MOST_SENTENCES = 2
 # "Selvam, who gave you that?" loses its comma when it is spoken.
-ASKING = r"(?:who|what|when|where|why|how|which|tell|(?:did|do|have|were|are|can|could) you)"
+ASKING = (
+    r"(?:who|what|when|where|why|how|which|tell|(?:did|do|have|were|are|can|could) you"
+    r"|(?:did|does|was|were|is) (?:the|he|she|her|his|my|your|kamala|anyone|anything|someone|something))"
+)
 FILLERS = {"hello", "hi", "hey", "ok", "okay", "the", "and", "now", "please", "no", "sorry"}
 
 
@@ -114,7 +119,10 @@ def spot_names(said: str, spellings: dict[str, str]) -> tuple[str, list[str]]:
         if not word.isascii():
             # A Tamil name can lose its last mark when an ending follows.
             starts = [s for s in spellings if not s.isascii() and len(s) >= 4 and word.startswith(s.rstrip("்"))]
-            return spellings[max(starts, key=len)] if starts else word
+            if starts:
+                return spellings[max(starts, key=len)]
+            close = get_close_matches(word, [s for s in spellings if not s.isascii()], 1, 0.8) if len(word) >= 5 else []
+            return spellings[close[0]] if close else word
         close = get_close_matches(word, spellings, 1, 0.7) if len(word) >= 5 else []
         return spellings[close[0]] if close else word
 
@@ -125,7 +133,7 @@ def spot_names(said: str, spellings: dict[str, str]) -> tuple[str, list[str]]:
 # "Elder sister", which people may add to a woman's name.
 RESPECT = r"\s+(?:akka|அக்கா|अक्का)(?![\w\u0900-\u0d7f])"
 # What a breath or a murmur turns into. "Akka" is how Sarvam has heard some.
-MURMUR = re.compile(r"(?:a+h*|h+a*|h+u*m+|m+|u+[hm]+|u+h+u+h+|o+h*|e+h*|huh|akka|அக்கா|அ|ஆ|ம்+|ஹ்?ம்+|अ|आ|अक्का|ह?म्+म?)", re.IGNORECASE)
+MURMUR = re.compile(r"(?:a+h*|h+a*|h+u*m+|m+|u+[hm]+|u+h+u+h+|o+h*|e+h*|huh|e+r+m*|air|akka|அக்கா|அ|ஆ|ம்+|ஹ்?ம்+|अ|आ|अक्का|ह?म्+म?)", re.IGNORECASE)
 
 
 def is_murmur(heard: str) -> bool:
@@ -142,10 +150,14 @@ def asked_for(said: str, names: list[str], spellings: dict[str, str] | None = No
     owner = {word: name for name in names for word in name.lower().split()}
     if "akka" not in owner:
         said = re.sub(RESPECT, "", said, flags=re.IGNORECASE)
+    first = (re.findall(r"[\w\u0900-\u0d7f]+", said.lower()) or [""])[0]
     said, words = spot_names(said, {**(spellings or {}), **{word: word for word in owner}})
     called = [owner[word] for word in words if word in owner]
     if not called:
         return None
+    if len(words) > 2 and not first.isascii() and first in (spellings or {}) and words[0] in owner:
+        # In Indian languages an ending is attached to someone who is only being talked about, so this is a call.
+        return owner[words[0]]
     if all(word in owner or word in FILLERS for word in words):
         return called[-1]  # only names, so the last one is who they settled on
 
@@ -178,6 +190,7 @@ class Game:
         self.speaker = HOST  # who answers this turn
         self.opened: list[int] = []
         self.won = False  # every clue has been found and told
+        self._chosen = language  # what they picked, or English
         self.language = language  # what the last reply was in
         self.tip: dict | None = None  # a clue the host should point to after this reply
         self._just_opened: list[int] = []
@@ -269,7 +282,7 @@ class Game:
         self._turns = [turn for turn in self._turns if turn[0] < start] + [(start, self.speaker)]
         prompt = self._host() if self.speaker == HOST else self._character()
         spoken = [message["content"] for message in messages if message["role"] == "user"]
-        self.script = await self._scripted(code_of(language_to_follow(spoken) or "en-IN"))
+        self.script = await self._scripted(code_of(language_to_follow(spoken, self._chosen) or "en-IN"))
         heard = self._heard(messages)[-MEMORY:]
         self._count_dry(messages[-1]["content"])
         if note := self._note(messages[-1]["content"]):
@@ -277,7 +290,7 @@ class Game:
             latest = self.speaker if note == JUST_CALLED else heard[-1]["content"]
             heard[-1] = {**heard[-1], "content": f"{latest}\n\n{note}"}
         # The language comes last, or the reply can be in the wrong one.
-        return [{"role": "system", "content": prompt}, *with_language_note(heard, spoken)]
+        return [{"role": "system", "content": prompt}, *with_language_note(heard, spoken, self._chosen)]
 
     async def _scripted(self, language: str) -> str | None:
         """The reply, if it needs no model: a clue that has just opened, or the host's tip for someone who asked.
@@ -428,8 +441,8 @@ class Game:
     def _character(self) -> str:
         [character] = [c for c in self.case["characters"] if c["name"] == self.speaker]
         mine = [(i, clue) for i, clue in enumerate(self.case["clues"]) if clue["held_by"] == self.speaker]
-        waiting = [clue["unlock_when"] for i, clue in mine if i not in self.opened]
-        holding = HOLDING_BACK.format(topic=waiting[0]) if waiting and not self._just_opened else ""
+        waiting = [clue for i, clue in mine if i not in self.opened]
+        holding = HOLDING_BACK.format(topic=waiting[0]["unlock_when"], ask=waiting[0].get("ask") or waiting[0]["unlock_when"]) if waiting and not self._just_opened else ""
         return CHARACTER.format(
             **{**character, "memories": "\n".join(f"- {m}" for m in character["memories"])},
             scene=self.case["scene"],

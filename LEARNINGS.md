@@ -62,6 +62,9 @@ Decisions with their reasons, and surprises worth not repeating.
 
 ## Surprises
 
+- **Sarvam also drops the comma after a name in Tamil,** so Meenakshi was called and Murugan answered. A sentence that starts with a bare
+  name in an Indian script now counts as calling them, because someone only being talked about usually has an ending on their name.
+- **A model may read its own stage directions aloud.** Asked if he was hiding something, the boy said no, he just talks fast.
 - **Naming a character for Sarvam to listen for can put the name in a player's mouth.** With the names sent as `keyterms`, a small noise
   came back as "Meenakshi Akka", and she kept taking over. In a test of 72 murmurs the list caused 8 false names, and none without it,
   while real names in English, Tamil and Hindi were heard 72 times out of 72 either way. So the list is gone. A turn also starts only once there is a word in it, her name lost its
