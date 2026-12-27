@@ -90,7 +90,8 @@ have worked in English and Tamil. The roadmap lists what still needs trying on a
    A sound with no words in it, or a lone name of whoever is already talking, gets no answer and interrupts nobody.
    Neither does a passing remark such as "okay, that is good".
 7. A player who asks the wrong person is told who to ask. After a question that finds nothing, clues open more
-   easily until one is found. After two, the host gives them a question to ask, and that clue then opens more easily still. Asking anyone for a clue brings the host.
+   easily until one is found. After two, the host gives them a question to ask, and that clue then opens more easily still. A clue's own question, as the host and the
+   page offer it, always opens it when put to the right person. Asking anyone for a clue brings the host.
 
 ## The finish (tried out loud in English with an AI player; not by a person or by phone)
 

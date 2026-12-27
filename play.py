@@ -401,6 +401,24 @@ class Game:
             notes.append(NOTHING_LEFT.format(name=self.still_know_something[0]))
         return " ".join(notes)
 
+    def _asked_outright(self, said: str) -> int | None:
+        """The clue whose own question they put, if they did.
+
+        The host and the page both offer these questions, so they must work. Prism has turned one down.
+        """
+
+        def plain(text: str) -> str:
+            text, _ = spot_names(text, {})
+            return " ".join(re.findall(r"[\w\u0900-\u0d7f]+", text))
+
+        put = plain(said)
+        for i in self.waiting:
+            clue = self.case["clues"][i]
+            asks = [clue.get("ask", ""), *(words["clues"][i]["ask"] for words in self.words.values())]
+            if clue["held_by"] == self.who and any(ask and plain(ask) in put for ask in asks):
+                return i
+        return None
+
     def _bar(self, i: int) -> float:
         """How sure Prism must be that they asked for this clue."""
         if i in self._tipped:
@@ -457,6 +475,9 @@ class Game:
             for i in self.waiting
             if not self._fishing and not self._only_called(said) and odds.get(f"clue_{i}", 0) >= self._bar(i)
         ]
+        if (i := self._asked_outright(said)) is not None:
+            odds[f"clue_{i}"] = 1
+            asked_about = [i]
         # One clue at a time: the one they asked about most plainly.
         mine = [i for i in asked_about if self.case["clues"][i]["held_by"] == self.who]
         just_opened = [max(mine, key=lambda i: odds[f"clue_{i}"])] if mine else []

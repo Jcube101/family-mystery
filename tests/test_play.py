@@ -381,3 +381,20 @@ def test_a_real_question_gets_a_real_answer(monkeypatch, said):
     g.who = "Selvam"
     prism(monkeypatch, "Selvam")
     assert "ask me about" not in ask(g, [], said)[-1]["content"]
+
+
+@pytest.mark.parametrize("said", ["What was inside the carrier?", "Selvam, what was inside the carrier"])
+def test_the_question_on_offer_always_works(monkeypatch, said):
+    g = game()
+    g.who = "Selvam"
+    prism(monkeypatch, "Selvam", clue_5=0.01)
+    ask(g, [], said)
+    assert g.opened == [5]
+
+
+def test_the_question_on_offer_needs_the_right_person(monkeypatch):
+    g = game()
+    g.who = "Murugan"
+    prism(monkeypatch, "Murugan", clue_5=0.01)
+    ask(g, [], "What was inside the carrier?")
+    assert not g.opened
