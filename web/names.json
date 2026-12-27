@@ -1,0 +1,13 @@
+{
+  "en-IN": {"language": "English", "Murugan": "Murugan", "Meenakshi Akka": "Meenakshi", "Selvam": "Selvam", "Paati": "Grandma"},
+  "ta-IN": {"language": "தமிழ்", "Murugan": "முருகன்", "Meenakshi Akka": "மீனாட்சி அக்கா", "Selvam": "செல்வம்", "Paati": "பாட்டி"},
+  "hi-IN": {"language": "हिन्दी", "Murugan": "मुरुगन", "Meenakshi Akka": "मीनाक्षी", "Selvam": "सेल्वम", "Paati": "दादी"},
+  "bn-IN": {"language": "বাংলা", "Murugan": "মুরুগন", "Meenakshi Akka": "মীনাক্ষী", "Selvam": "সেলভম", "Paati": "ঠাকুমা"},
+  "te-IN": {"language": "తెలుగు", "Murugan": "మురుగన్", "Meenakshi Akka": "మీనాక్షి", "Selvam": "సెల్వం", "Paati": "అమ్మమ్మ"},
+  "kn-IN": {"language": "ಕನ್ನಡ", "Murugan": "ಮುರುಗನ್", "Meenakshi Akka": "ಮೀನಾಕ್ಷಿ", "Selvam": "ಸೆಲ್ವಂ", "Paati": "ಅಜ್ಜಿ"},
+  "ml-IN": {"language": "മലയാളം", "Murugan": "മുരുകൻ", "Meenakshi Akka": "മീനാക്ഷി", "Selvam": "സെൽവം", "Paati": "മുത്തശ്ശി"},
+  "mr-IN": {"language": "मराठी", "Murugan": "मुरुगन", "Meenakshi Akka": "मीनाक्षी", "Selvam": "सेल्वम", "Paati": "आजी"},
+  "gu-IN": {"language": "ગુજરાતી", "Murugan": "મુરુગન", "Meenakshi Akka": "મીનાક્ષી", "Selvam": "સેલ્વમ", "Paati": "દાદી"},
+  "pa-IN": {"language": "ਪੰਜਾਬੀ", "Murugan": "ਮੁਰੂਗਨ", "Meenakshi Akka": "ਮੀਨਾਕਸ਼ੀ", "Selvam": "ਸੇਲਵਮ", "Paati": "ਦਾਦੀ"},
+  "od-IN": {"language": "ଓଡ଼ିଆ", "Murugan": "ମୁରୁଗନ", "Meenakshi Akka": "ମୀନାକ୍ଷୀ", "Selvam": "ସେଲଭମ", "Paati": "ଜେଜେମା"}
+}
