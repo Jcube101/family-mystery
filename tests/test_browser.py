@@ -119,6 +119,25 @@ def test_what_the_page_is_told(monkeypatch):
     assert {"type": "line", "who": "Murugan", "text": "Hello to you.", "clues": [], "left": play.Game(cases.load("1210"), {"voices": {}}, "").names} in seen
 
 
+def test_the_page_hears_that_the_call_is_over_without_waiting_for_sarvam(monkeypatch):
+    add_example()
+    monkeypatch.setattr(call, "QUIET_SECONDS", 2)
+    slow = call.SarvamTTSService._disconnect_websocket
+
+    async def slowly(service):
+        await asyncio.sleep(3)
+        await slow(service)
+
+    monkeypatch.setattr(call.SarvamTTSService, "_disconnect_websocket", slowly)
+
+    async def conversation(page):
+        await until(lambda: {"type": "over"} in page.messages, "word that it's over")
+        assert "gone quiet" in page.messages[-2]["text"] and page.messages.count({"type": "over"}) == 1
+        assert page.ws.close_code is None
+
+    asyncio.run(with_browser_call(monkeypatch, browser_services(), conversation))
+
+
 def test_closing_the_lines_ends_a_browser_call(monkeypatch):
     add_example()
     monkeypatch.setattr(call, "SWITCH_SECONDS", 0.1)

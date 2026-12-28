@@ -97,7 +97,8 @@ export async function call(language, on) {
           if (next) spoken = Math.min(next, sound.currentTime);
           next = 0;
           starting = true;
-        } else {
+        } else if (message.type === "over") finish();
+        else {
           if (message.type === "line") starting = true;
           on.message(message);
         }
@@ -118,11 +119,14 @@ export async function call(language, on) {
       next += clip.duration;
       playing.add(source);
     };
-    socket.onclose = () => {
-      if (over) return;
+    socket.onclose = finish;
+    let finishing = false;
+    function finish() {
+      if (over || finishing) return;
+      finishing = true;
       // Let the last words finish.
-      setTimeout(() => { stop(); on.end(answered); }, Math.max(0, next - sound.currentTime) * 1000);
-    };
+      setTimeout(() => { if (!over) { stop(); on.end(answered); } }, Math.max(0, next - sound.currentTime) * 1000);
+    }
 
     return {
       stop,

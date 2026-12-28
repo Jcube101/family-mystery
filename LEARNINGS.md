@@ -141,6 +141,8 @@ Decisions with their reasons, and surprises worth not repeating.
 - **The train fell apart on phones,** because its coaches wrapped like a paragraph. There it is now seen from above, running down the page.
 - **Voices paused mid-sentence even on a good connection.** The page held only 0.08 seconds of sound in reserve. It now holds 0.25, and
   0.5 after running dry inside a line, because one longer pause is easier to follow than several short ones.
+- **The end screen came 12 seconds late.** The page waited for its connection to close, which happens only after each of ours to Sarvam has,
+  and then asked whether the lines were open. The app now says the call is over, and the page asks about the lines afterwards.
 - **A fix to the page didn't reach people who had already opened it.** Cloudflare replaced our "check every time"
   with "keep for four hours". The page's files now sit under a name that changes whenever they do.
 

@@ -4,6 +4,7 @@ import json
 
 from pipecat.frames.frames import (
     AudioRawFrame,
+    EndWorkerFrame,
     Frame,
     InputAudioRawFrame,
     InterruptionFrame,
@@ -66,4 +67,7 @@ class Captions(FrameProcessor):
                 "left": game.still_know_something if game else [],
             }
             await self.push_frame(OutputTransportMessageUrgentFrame(message=message))
+        elif isinstance(frame, EndWorkerFrame) and direction == FrameDirection.DOWNSTREAM:
+            # The goodbye has been said. Our end closes only after Sarvam's have, which can take 10 seconds each.
+            await self.push_frame(OutputTransportMessageUrgentFrame(message={"type": "over"}))
         await self.push_frame(frame, direction)

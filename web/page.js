@@ -89,14 +89,18 @@ function showLines() {
   }
   for (const button of $$("[data-play]")) button.disabled = !lines.browser;
 }
+// Says whether the answer came.
 async function checkLines() {
+  let known = true;
   try {
-    lines = await (await fetch("/lines", { cache: "no-store" })).json();
+    lines = await (await fetch("/lines", { cache: "no-store", signal: AbortSignal.timeout(8000) })).json();
   } catch {
     lines = CLOSED;
+    known = false;
   }
   if (panel.hidden) offerLanguages(lines.languages ?? (offered.length ? offered : Object.keys(NAMES)));
   showLines();
+  return known;
 }
 
 // The tiffin carrier follows the scroll. The page reads fine without it.
@@ -307,10 +311,10 @@ async function start() {
       },
       async end(answered) {
         if (mine !== attempt) return;
-        await checkLines();
-        if (lines.open && !answered) ended(...after("broken"));
-        else if (lines.open) goodbye();
-        else ended(...after("closed"));
+        if (answered) goodbye();
+        else ended(...after("broken"));
+        // If the lines were closed on the player, say so, but don't keep them waiting to find out.
+        if (await checkLines() && !lines.open && mine === attempt && !heardEnding) ended(...after("closed"));
       },
     });
     if (mine !== attempt) return made.stop();

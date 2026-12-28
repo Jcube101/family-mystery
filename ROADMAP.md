@@ -84,6 +84,7 @@
 
 ## Changelog
 
+- **2026-12-28:** The end screen appears as soon as the goodbye has been said. Tried with stand-in voices only.
 - **2026-12-28:** Voices on the page start a sixth of a second later, and pause mid-sentence far less on an uneven connection. Tried with
   stand-in voices and made-up delays only.
 - **2026-12-28:** In a call, the tiffin stays between the captions and the clues at every width, and found clues are never cut mid-line on a phone.
