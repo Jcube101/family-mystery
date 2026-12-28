@@ -1,6 +1,6 @@
 # Roadmap
 
-**Living document**, kept by Job and Claude Code sessions. Last updated: 2026-12-26.
+**Living document**, kept by Job and Claude Code sessions. Last updated: 2026-12-29.
 
 | Symbol | Meaning |
 | --- | --- |
@@ -84,6 +84,8 @@
 
 ## Changelog
 
+- **2026-12-29:** The question to ask your own grandparent is live. An AI voice played a full English game on the live page up to it, and Job
+  tried the new ending and saw it open WhatsApp. Still to try: the new end screen live in the other nine languages, and a fluent speaker's check.
 - **2026-12-28:** A solved case ends with a question to ask your own grandparent, and a button to send it on WhatsApp, in ten languages.
   Tried with a made-up call. The translations are unchecked, and it hasn't been sent through WhatsApp from a real phone yet.
 - **2026-12-28:** The end screen appears as soon as the goodbye has been said. Tried with stand-in voices only.

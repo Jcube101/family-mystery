@@ -15,6 +15,8 @@ you talk over it, and typically replies in about 1.2 seconds.
 Hindi, Bengali, Telugu, Kannada, Malayalam, Gujarati, Punjabi and Odia. The words in all but English are AI-written and unchecked by
 fluent speakers.
 
+**Working:** a solved case ends with one question to ask your own grandparent, and a button that opens WhatsApp with it written out.
+
 **Being improved:** Tamil and mixed speech are sometimes misheard.
 
 **Working:** the app turned a real call's transcript into a case, and its storyteller approved it by phone.
