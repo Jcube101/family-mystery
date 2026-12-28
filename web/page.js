@@ -183,13 +183,24 @@ function ended(title, text, again = "again") {
   $("after-title").textContent = title;
   $("after-text").textContent = text;
   $("again").textContent = say(again);
+  for (const id of ["quest", "send"]) $(id).hidden = true;
   tiffin?.call(true);
   $("after-title").focus();
 }
 
+// The story ends with one of the player's own to ask for. Nothing is sent until they pick someone in WhatsApp.
+function solved() {
+  ended(...after("solved"), "replay");
+  const quest = say("quest");
+  $("quest").textContent = quest;
+  $("send").textContent = say("send");
+  $("send").href = `https://wa.me/?text=${encodeURIComponent(say("message", { quest }))}`;
+  for (const id of ["quest", "send"]) $(id).hidden = false;
+}
+
 function goodbye() {
   current?.stop();
-  if (heardEnding) return ended(...after("solved"), "replay");
+  if (heardEnding) return solved();
   if (found === CLUES) return ended(...after("near"), "replay");
   const parts = { found, total: CLUES, names: left.map(called).join(", ") };
   ended(say("someT"), found ? say("someB", parts) : say("noneB"), "replay");

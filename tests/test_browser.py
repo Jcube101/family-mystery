@@ -298,6 +298,13 @@ def test_the_page_says_everything_in_every_language_it_offers():
             assert sorted(re.findall(r"{\w+}", said[key])) == sorted(re.findall(r"{\w+}", text)), (language, key)
 
 
+def test_the_question_to_take_home_is_a_question_and_goes_in_the_message():
+    for language, said in json.loads((WEB / "words.json").read_text(encoding="utf-8")).items():
+        assert said["quest"].endswith("?"), language
+        assert said["message"].count("{quest}") == 1, language
+        assert "WhatsApp" in said["send"], language
+
+
 def test_a_player_is_told_about_the_ai_and_the_record_beside_the_start_button():
     """The host doesn't say it in a browser call, so this is the only place a player hears of it before speaking."""
     page = (WEB / "index.html").read_text(encoding="utf-8")

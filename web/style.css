@@ -178,6 +178,11 @@ td+td{font-weight:700;color:var(--yellow)}
 .plain{font:inherit;font-weight:600;color:inherit;background:none;border:0;text-decoration:underline;text-underline-offset:.2em;cursor:pointer;padding:.6rem 0}
 .panel{grid-column:1;align-self:center;max-width:min(36rem,40vw);display:none;flex-direction:column;gap:1.3rem}
 .after p{max-width:31rem}
+#call #quest{font-size:clamp(1.45rem,2.3vw,2.1rem);line-height:1.25;color:var(--yellow);text-indent:0;max-width:22em}
+.next{display:flex;flex-wrap:wrap;gap:.8rem}
+.next a{text-decoration:none}
+/* Where there's a question to send, playing again comes second */
+#call #send:not([hidden])+.go{color:var(--enamel);background:none;box-shadow:inset 0 0 0 2px #fff8e466}
 .panel h2{font-size:clamp(2.2rem,4.6vw,4.2rem);outline:none}
 [data-state=before] .before,[data-state=after] .after,[data-state=live] .during,[data-state=connecting] .during{display:flex}
 fieldset{border:0;padding:0;display:flex;flex-wrap:wrap;gap:.6rem}

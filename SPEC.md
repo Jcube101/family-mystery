@@ -129,6 +129,8 @@ have worked in English and Tamil. The roadmap lists what still needs trying on a
 - Until the first clue is found, the clue list shows whom to ask, and what. On a phone in a call it then shows the newest clue,
   and its heading opens the rest.
 - The end screen appears as soon as the last words have been heard, whatever is still closing down.
+- A player who heard the ending gets one question to ask an older relative of their own, and a button that opens WhatsApp with it written out.
+  They pick who gets it and can change the words first. The page sends nothing itself, and never learns whom they chose.
 - A visitor picks a language, on the first screen or before a call, from those `/lines` lists. The names on the tiffin, the captions and the clues follow it,
   from `web/names.json`. After that the game is the same as on the phone.
 - The page says the host is still talking, then says plainly when it's the player's turn: after about a second of quiet.
