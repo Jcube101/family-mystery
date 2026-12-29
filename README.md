@@ -1,4 +1,4 @@
-# Family mystery line (working title)
+# Family Mystery
 
 A grandparent tells a true story on a phone call. It becomes a radio mystery with a
 voice cast. A grandchild calls in and questions the characters, who can't reveal the
