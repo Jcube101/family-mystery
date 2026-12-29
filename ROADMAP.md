@@ -79,7 +79,7 @@
   - [ ] a call nobody answers comes back to the player with a kind word
 - A fluent speaker of each of the nine languages checks `lines.py`, `example/words.json` and `example/ending.json`
 - Try it with real callers
-- Demo video
+- [Demo video](https://youtu.be/LECl0-bhHiM): done
 
 ## Later 💡
 
@@ -90,6 +90,7 @@
 
 ## Changelog
 
+- **2026-12-29:** The demo video is finished and linked from the README. It isn't on the page yet.
 - **2026-12-29:** Settled what the hackathon entry is: the browser demo. Family cases by phone come after it. The README now separates what
   works, what is built but unproven on a real phone, and what comes next.
 - **2026-12-29:** The question to ask your own grandparent is live. An AI voice played a full English game on the live page up to it, and Job

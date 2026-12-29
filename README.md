@@ -6,6 +6,8 @@ ending. Only the grandparent can, so the game ends in a real family call.
 
 Built for the Sarvam Year-End Hackathon, in the Call Family More track.
 
+**[Watch the demo video](https://youtu.be/LECl0-bhHiM)** (under 2 minutes), then play it yourself at [mystery.job-joseph.com](https://mystery.job-joseph.com).
+
 ## Where it is now
 
 The demo is one fictional case, played by voice at [mystery.job-joseph.com](https://mystery.job-joseph.com). Families making their own
