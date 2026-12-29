@@ -8,23 +8,28 @@ Built for the Sarvam Year-End Hackathon, in the Call Family More track.
 
 ## Where it is now
 
-**Working:** a real phone call with an AI host in a Sarvam voice, in English and Tamil. It stops when
-you talk over it, and typically replies in about 1.2 seconds.
+The demo is one fictional case, played by voice at [mystery.job-joseph.com](https://mystery.job-joseph.com). Families making their own
+cases by phone comes next. Most of that is built, but it isn't ready for real families yet.
 
-**Working:** the fictional case, played by voice on the web page, up to its ending. It can be played in ten languages: English, Tamil,
-Hindi, Bengali, Telugu, Kannada, Malayalam, Gujarati, Punjabi and Odia. The words in all but English are AI-written and unchecked by
-fluent speakers.
+**Works today, in the browser**
+- The whole case, from the first question to the grandmother's ending. People have finished it, on a phone too.
+- Ten languages: English, Tamil, Hindi, Bengali, Telugu, Kannada, Malayalam, Gujarati, Punjabi and Odia. The words in all but English are
+  AI-written and unchecked by fluent speakers. Tamil and mixed speech are sometimes misheard.
+- A solved case ends with one question to ask your own grandparent, and a button that opens WhatsApp with it written out.
 
-**Working:** a solved case ends with one question to ask your own grandparent, and a button that opens WhatsApp with it written out.
+**Works on a real phone call**
+- Talking with the AI host in English and Tamil. It stops when you talk over it, and typically replied in about 1.2 seconds.
+- Ringing the number and giving a case's code, which starts the case.
+- A storyteller approving their case. The app had written that case from an ordinary chat call.
 
-**Being improved:** Tamil and mixed speech are sometimes misheard.
+**Built, but not proven on a real phone call**
+- The story call, where the host asks permission and then interviews a grandparent
+- A whole game by phone, up to the ending
+- The call home, which rings the storyteller once their mystery is solved and connects the two
 
-**Working:** the app turned a real call's transcript into a case, and its storyteller approved it by phone.
-
-**Built, not tried on a real call yet:** the story call itself, and playing a case: three characters, each
-with their own voice, who open up when asked the right question.
-
-**Working:** a switch that opens and closes every line.
+**Next**
+- Try those three on real phones with made-up stories, and only then with a real family.
+- Let a storyteller ask for changes to a case. The full list is in the [roadmap](ROADMAP.md).
 
 ## How a call works
 

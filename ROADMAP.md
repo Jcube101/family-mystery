@@ -9,6 +9,12 @@
 | 📋 | Planned |
 | 💡 | Idea, no commitment |
 
+## Where this is going
+
+- **For the Sarvam hackathon:** the demo as it is, one fictional case played in the browser, in ten languages. Decided by Job on 2026-12-29.
+- **After it:** families make and play their own cases by phone. The story call, playing a whole case by phone and the call home are built,
+  but none has been proven on a real phone call. The open boxes in parts 2, 3 and 4 are that work, in that order.
+
 ## 1. One working call 🚧
 
 - First real calls made on 2026-12-25, in English and Tamil. What's left is below.
@@ -58,7 +64,7 @@
 
 - Built and tested with stand-ins: the landing page, playing 1210 from the browser, and the on/off switch
 - **Done when:**
-  - [ ] a full game works in the browser with the real voices, on a computer and on a phone
+  - [x] a full game works in the browser with the real voices, on a computer and on a phone
   - [ ] the voices don't interrupt themselves through a laptop's speakers
   - [ ] the demo video is on the page
 - A fluent speaker checks the page's Tamil and Hindi: the title and the names on the boxes
@@ -84,6 +90,8 @@
 
 ## Changelog
 
+- **2026-12-29:** Settled what the hackathon entry is: the browser demo. Family cases by phone come after it. The README now separates what
+  works, what is built but unproven on a real phone, and what comes next.
 - **2026-12-29:** The question to ask your own grandparent is live. An AI voice played a full English game on the live page up to it, and Job
   tried the new ending and saw it open WhatsApp. Still to try: the new end screen live in the other nine languages, and a fluent speaker's check.
 - **2026-12-28:** A solved case ends with a question to ask your own grandparent, and a button to send it on WhatsApp, in ten languages.
