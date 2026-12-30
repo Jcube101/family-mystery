@@ -190,12 +190,30 @@ The app listens on that machine only. Put a tunnel in front of it and let throug
 web page. Don't add a login page in front of them: Twilio can't sign in,
 and the app checks Twilio's signature itself. Then run `phone.py point` with the new address.
 
+### Update it
+
+On that machine, in the app's folder:
+
+```
+python3 deploy/update.py          # go to the newest main
+python3 deploy/update.py --try    # only test the newest main
+python3 deploy/update.py --back   # return to the version before the last update
+```
+
+An update tests the new version in a separate folder, which it then deletes. It backs up `.env`, `switch.json` and `cases/`, restarts
+the app and checks it. If the app doesn't come up properly, it goes back by itself. It won't start while someone may be on a call.
+
+The last three backups are in `~/backups/family-mystery`. They hold your keys and every case, so a case you delete stays in them until
+three more updates have passed. Delete it there too if it must go now. The backups are on the same machine, so they don't protect you
+if its disk fails.
+
 ## Privacy
 
 - Before anyone can speak, they are told that the voices are AI and that a written record is kept: by the host on the phone, and by
   the page in the browser.
 - That record is the words, the detected languages and the reply delays, in `calls/` on your computer. Git ignores
   the folder. Call audio isn't saved. Delete the files when you don't need them.
+- On an always-on machine, `deploy/update.py` keeps copies of your cases. See "Update it" above.
 - On a story call, nothing is saved until the caller clearly says yes. After that, the case and its ending go
   to `cases/`, which Git also ignores.
 - Anyone who rings and gives an approved case's four-digit code can play it. A call ends after three wrong

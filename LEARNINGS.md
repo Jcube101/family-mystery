@@ -60,6 +60,12 @@ Decisions with their reasons, and surprises worth not repeating.
   The names began in Tamil only. A player pointed out that few people could read them, so they now follow the player's language.
 - **Anek for type,** because one family covers Latin, Tamil and Devanagari, and its licence allows it in a public repo.
 
+- **One script does every update, and Git is how code goes back.** Updates were done by hand, each leaving a dated copy of the private
+  files behind, and nobody could tell which copies mattered. The script keeps three backups and deletes its own test folder.
+- **The example case goes back from a backup, not from Git.** Its working files sit in `cases/`, which Git ignores, but they must match
+  the code. Only that one case is put back, so a family's case made since is never lost.
+- **Backups leave out `calls/`.** An update never touches it, and a copy would outlive a record that someone had deleted.
+
 ## Surprises
 
 - **A new player didn't know when to speak.** They heard the whole opening, and the call ended with nothing heard from them.
@@ -148,6 +154,8 @@ Decisions with their reasons, and surprises worth not repeating.
 
 - **"Whose story will you ask for next?" gave players nothing to do.** The solved screen now hands them one question, already written
   out for WhatsApp. It has no link to the game in it, so that it reads as a message from family and not as an advert.
+
+- **Most of the test suite's time is waiting.** Run one after another on the Pi, the tests took 230 seconds. Three files at a time took 87.
 
 ## Still unknown
 
