@@ -252,10 +252,13 @@ def update(app: App, only_try: bool, now: bool) -> None:
         problem = str(error) or repr(error)
     if problem:
         say(f"The new version isn't right: {problem}\nGoing back.")
-        app.return_to(backup)
-        again = app.restart()
+        try:
+            app.return_to(backup)
+            again = app.restart()
+        except Exception as error:
+            again = str(error) or repr(error)
         if again:
-            raise Stop(f"THE APP IS DOWN. The old version didn't come back either: {again}\nThe backup is {backup}")
+            raise Stop(f"THE APP MAY BE DOWN. The old version didn't come back either: {again}\nThe backup is {backup}")
         raise Stop(f"The app is running the old version, {old[:7]}.")
     say(f"Updated to {new[:7]}, and it is running well. To undo: python3 deploy/update.py --back")
 
