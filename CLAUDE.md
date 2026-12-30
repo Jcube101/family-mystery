@@ -2,7 +2,7 @@
 
 Working guide for Claude Code sessions in this repo.
 
-**Living document**, kept by Job and Claude Code sessions. Last updated: 2026-12-26.
+**Living document**, kept by Job and Claude Code sessions. Last updated: 2026-12-31.
 
 ## This repo is public: read first
 
@@ -52,6 +52,7 @@ These are Job's calls. Don't change them without asking.
 - `digits.py`: finds a spoken case code.
 - `languages.py`: picks the voice's language from a sentence's script.
 - `phone.py`, `check.py` and `rehearse.py`: command-line helpers. `rehearse.py` plays a whole call out loud, so run it before going live.
+- `deploy/update.py`: the only way to update the always-on machine. It uses only Python's standard library, because it runs outside the app.
 - `config.py`: every setting. Nothing else reads the environment.
 
 ## Rules
@@ -60,6 +61,8 @@ These are Job's calls. Don't change them without asking.
   integration code. Model names and limits change often.
 - **Pipecat is pinned to 1.19.0,** which pins `sarvamai` 0.1.28. It refuses Sarvam voice models it
   doesn't list. Don't upgrade either one in passing.
+- **Never copy the app's folder to back it up or test it** on the always-on machine. Use `deploy/update.py`. If it can't do what you need,
+  change it.
 - **The app uses port 8026.** Don't move it without checking Job's port registry.
 - **Tamil goes in Tamil script,** never romanised. AI-written Tamil is unchecked until a fluent
   speaker has read it, so say so.

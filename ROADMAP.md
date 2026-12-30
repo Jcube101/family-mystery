@@ -1,6 +1,6 @@
 # Roadmap
 
-**Living document**, kept by Job and Claude Code sessions. Last updated: 2026-12-29.
+**Living document**, kept by Job and Claude Code sessions. Last updated: 2026-12-31.
 
 | Symbol | Meaning |
 | --- | --- |
@@ -90,6 +90,8 @@
 
 ## Changelog
 
+- **2026-12-31:** One script now updates the app on the Raspberry Pi: `deploy/update.py` tests, backs up, restarts, checks, and goes back
+  by itself if the app doesn't come up. Tried on a practice copy on the Pi, with crashes made on purpose. Not used on the live app yet.
 - **2026-12-29:** The demo video is finished and linked from the README. It isn't on the page yet.
 - **2026-12-29:** Settled what the hackathon entry is: the browser demo. Family cases by phone come after it. The README now separates what
   works, what is built but unproven on a real phone, and what comes next.
