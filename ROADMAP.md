@@ -67,6 +67,7 @@
   - [x] a full game works in the browser with the real voices, on a computer and on a phone
   - [ ] the voices don't interrupt themselves through a laptop's speakers
   - [ ] the demo video is on the page
+  - [ ] it installs on an Android phone and an iPhone, and a call works from there
 - A fluent speaker checks the page's Tamil and Hindi: the title and the names on the boxes
 
 ## 4. The call home 🚧
@@ -92,6 +93,8 @@
 
 - **2026-12-31:** One script now updates the app on the Raspberry Pi: `deploy/update.py` tests, backs up, restarts, checks, and goes back
   by itself if the app doesn't come up. Tried on a practice copy on the Pi, with crashes made on purpose. Not used on the live app yet.
+- **2026-12-31:** The page can be installed as an app. Opened with no connection, it says so in the language picked last. Checked in Chrome
+  on a computer with stand-in voices. Still to try: installing it on a real Android phone and an iPhone, and a call from the installed app.
 - **2026-12-29:** The demo video is finished and linked from the README. It isn't on the page yet.
 - **2026-12-29:** Settled what the hackathon entry is: the browser demo. Family cases by phone come after it. The README now separates what
   works, what is built but unproven on a real phone, and what comes next.

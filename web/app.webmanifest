@@ -1,0 +1,18 @@
+{
+  "id": "/",
+  "name": "Family Mystery",
+  "short_name": "Family Mystery",
+  "description": "A true family story, turned into a mystery you solve by talking.",
+  "lang": "en",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffc60b",
+  "theme_color": "#ffc60b",
+  "categories": ["games"],
+  "icons": [
+    { "src": "/web/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/web/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/web/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -49,6 +49,8 @@ These are Job's calls. Don't change them without asking.
 - `web/`: the page, in plain HTML, CSS and JavaScript with no build step. Only `config.BROWSER_CASE` may be played from it.
   `vendor/` is three.js cut down to the parts `tiffin.js` imports. To use another part, bundle it again with esbuild.
   `names.json` is what everyone is called in each language. The `fonts/*-title.woff2` files hold only the letters in it, and in the page's titles, so remake them when a name or a title changes.
+  `app.webmanifest` and `service-worker.js` make the page installable. The service worker keeps only the offline page. Don't have it keep the game's files:
+  an old copy would hide fixes. The `icon-*.png` files are drawn from `icon.svg`, so remake them when it changes.
 - `digits.py`: finds a spoken case code.
 - `languages.py`: picks the voice's language from a sentence's script.
 - `phone.py`, `check.py` and `rehearse.py`: command-line helpers. `rehearse.py` plays a whole call out loud, so run it before going live.

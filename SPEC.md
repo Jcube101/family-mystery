@@ -139,6 +139,10 @@ have worked in English and Tamil. The roadmap lists what still needs trying on a
 - The page shows who is speaking, their words, the visitor's words and the clues found. A line reaches the page
   only after the check against the ending.
 - Only our own page can ask for a call, and each pass works once. At most 5 browser calls run at a time.
+- The page can be installed as an app. It opens in its own window at the same page, and plays only with a connection. Without one it shows a page
+  that says so, in the language picked last, and goes back to the game by itself once the connection returns.
+- The service worker keeps only that offline page. It never answers for the game's own files, so an installed copy can't get stuck on an old version.
+- The browser's offer to install becomes a button at the foot of the page, so that it can't appear during a call.
 
 ## The switch (built)
 
@@ -162,4 +166,4 @@ have worked in English and Tamil. The roadmap lists what still needs trying on a
 
 ## Not included
 
-Accounts, a mobile app, telling a story from the web page, and saving call audio without consent.
+Accounts, an app in the app stores, telling a story from the web page, and saving call audio without consent.

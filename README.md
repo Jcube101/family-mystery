@@ -17,6 +17,8 @@ cases by phone comes next. Most of that is built, but it isn't ready for real fa
 - The whole case, from the first question to the grandmother's ending. People have finished it, on a phone too.
 - Ten languages: English, Tamil, Hindi, Bengali, Telugu, Kannada, Malayalam, Gujarati, Punjabi and Odia. The words in all but English are
   AI-written and unchecked by fluent speakers. Tamil and mixed speech are sometimes misheard.
+- Installing the page as an app, from Chrome's own prompt or a button at the foot of the page, or with Add to Home Screen on an iPhone. It still needs
+  the internet to play. Checked in Chrome on a computer only, not yet on a real phone.
 - A solved case ends with one question to ask your own grandparent, and a button that opens WhatsApp with it written out.
 
 **Works on a real phone call**

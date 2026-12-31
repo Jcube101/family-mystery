@@ -155,6 +155,10 @@ Decisions with their reasons, and surprises worth not repeating.
 - **"Whose story will you ask for next?" gave players nothing to do.** The solved screen now hands them one question, already written
   out for WhatsApp. It has no link to the game in it, so that it reads as a message from family and not as an advert.
 
+- **An installed copy could bring the old-files problem back.** So its service worker keeps nothing but an offline page, and is itself fetched from the
+  address that changes with every edit. It lives in `/web/` with a header that lets it look after `/`, so the tunnel needs no new route.
+- **iPhones may ask for the microphone again each time an installed page is opened.** WebKit's bug 215884 has reports of it up to iOS 18.5. We haven't tried it.
+
 - **Most of the test suite's time is waiting.** Run one after another on the Pi, the tests took 230 seconds. Three files at a time took 87.
 
 ## Still unknown

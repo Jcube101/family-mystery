@@ -11,6 +11,7 @@ import asyncio
 import hashlib
 import hmac
 import html
+import mimetypes
 import secrets
 import sys
 import time
@@ -40,6 +41,7 @@ WEB = Path(__file__).parent / "web"
 SHORTEST_PASSWORD = 12
 SIGNED_IN_SECONDS = 60 * 60 * 24 * 30
 
+mimetypes.add_type("application/manifest+json", ".webmanifest")
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 # Call SID, or a made-up ID for a browser -> (one-time pass, expiry, who should host the call)
 passes: dict[str, tuple[str, float, hosts.Host]] = {}
@@ -357,6 +359,9 @@ async def page_headers(request: Request, call_next):
         # These never change under one name. Anything else is checked for a new version each time.
         fixed = request.url.path.startswith(("/web/fonts/", "/web/vendor/", "/web/v-"))
         reply.headers["Cache-Control"] = "public, max-age=2592000" if fixed else "no-cache"
+        if request.url.path.endswith("/service-worker.js"):
+            # It sits in /web/ with the other files, but looks after the page at /.
+            reply.headers["Service-Worker-Allowed"] = "/"
     return reply
 
 

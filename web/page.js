@@ -366,6 +366,21 @@ function leave() {
 $("leave").addEventListener("click", leave);
 addEventListener("keydown", (event) => { if (event.key === "Escape" && !panel.hidden && !current) leave(); });
 
+// The game can be installed. A browser that offers it does so here, and never in the middle of a call.
+let offer = null;
+function offerInstall(event) {
+  offer = event;
+  $("install").hidden = !event;
+}
+addEventListener("beforeinstallprompt", (event) => { event.preventDefault(); offerInstall(event); });
+addEventListener("appinstalled", () => offerInstall(null));
+$("install").addEventListener("click", () => {
+  offer?.prompt(); // each offer works once, and the browser makes another if it's turned down
+  offerInstall(null);
+});
+navigator.serviceWorker?.register(new URL("service-worker.js", import.meta.url), { scope: "/" })
+  .catch((error) => console.warn("No offline page:", error));
+
 // Everything is in place, so the page can speak.
 checkLines();
 setInterval(() => document.hidden || checkLines(), 30000);

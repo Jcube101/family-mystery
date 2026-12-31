@@ -237,6 +237,35 @@ def test_the_page_and_its_files(web):
         assert web.get(f"/web/{path}").status_code == 200, path
 
 
+def test_the_game_can_be_installed(web):
+    assert 'rel="manifest" href="/web/app.webmanifest"' in web.get("/").text
+    reply = web.get("/web/app.webmanifest")
+    assert reply.headers["content-type"].startswith("application/manifest+json")
+    app = reply.json()
+    assert app["start_url"] == app["scope"] == app["id"] == "/" and app["display"] == "standalone"
+    assert {"192x192", "512x512"} <= {icon["sizes"] for icon in app["icons"] if "purpose" not in icon}
+    for icon in app["icons"]:
+        picture = web.get(icon["src"]).content
+        width, height = (int.from_bytes(picture[at : at + 4], "big") for at in (16, 20))
+        assert picture.startswith(b"\x89PNG") and f"{width}x{height}" == icon["sizes"]
+
+
+def test_the_offline_page_has_everything_it_needs(web):
+    worker = web.get(f"{server.page_files()}/service-worker.js")
+    assert worker.headers["service-worker-allowed"] == "/"
+    assert "service-worker-allowed" not in web.get("/web/page.js").headers
+    kept = {f"/web/{name}" for name in json.loads(re.search(r"FILES = (\[.*?\])", worker.text)[1])}
+    page = web.get("/web/offline.html").text
+    used = set(re.findall(r'(?:href|src)="(/web/[^"]+)"', page))
+    used |= set(re.findall(r'"(/web/[^"]+)"', web.get("/web/offline.js").text))
+    assert used | {"/web/offline.html"} == kept
+    for path in kept:
+        assert web.get(path).status_code == 200, path
+    words = json.loads((WEB / "words.json").read_text(encoding="utf-8"))
+    for key, text in re.findall(r'data-w="(\w+)"[^>]*>([^<]*)<', page):
+        assert text == words["en-IN"][key], key
+
+
 def test_the_switch_needs_the_password(web, monkeypatch):
     monkeypatch.setattr(config, "SWITCH_PASSWORD", "")
     assert web.get("/switch").status_code == 404

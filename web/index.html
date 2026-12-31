@@ -11,6 +11,8 @@
 <meta property="og:image" content="$base/web/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="$web/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="/web/app.webmanifest">
+<link rel="apple-touch-icon" href="/web/icon-apple.png">
 <link rel="preload" href="/web/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/web/fonts/anek-tamil-title.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="modulepreload" href="$web/talk.js">
@@ -155,10 +157,12 @@
       <details><summary>Did this story really happen?</summary><p>No. The Tiffin That Came Back Full is made up, so that anyone can play it. A real family’s story never appears on this page.</p></details>
       <details><summary>What do you keep from my call?</summary><p>A written record of what was said, not the sound. Your voice passes through Sarvam, and through Twilio if you ring by phone.</p></details>
       <details><summary>Why won’t the suspects tell me the ending?</summary><p>They were never given it. Each reply is also checked against the sealed ending before it’s spoken.</p></details>
+      <details><summary>Can I keep the game on my phone?</summary><p>Yes. On an iPhone, open this page in Safari, tap Share, then Add to Home Screen. On Android, open Chrome’s menu and pick Install or Add to Home screen. It still needs the internet to play.</p></details>
       <details><summary>Can my family have its own mystery?</summary><p>Not from this page yet. Story calls are set up by hand for now.</p></details>
     </section>
 
     <footer>
+      <button class="go" id="install" type="button" hidden>Install the game</button>
       <p class="credit">Created by <a href="https://job-joseph.com">Job</a></p>
       <p>Built for the Sarvam Year-End Hackathon.</p>
     </footer>
